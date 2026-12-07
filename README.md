@@ -420,7 +420,7 @@ previous version and the run is marked red on GitHub's *Actions* tab.
 - **Parts**: drawn with Wokwi's open-source graphics
   ([@wokwi/elements](https://github.com/wokwi/wokwi-elements)) and simulated by our
   own models in `src/devices/`, which talk the real protocols (1-Wire, SPI, I²C) to
-  the unmodified MicroPython drivers.
+  the same MicroPython drivers a real Pico uses.
 - **Timing**: simulated time is kept in step with real time in the browser. When the
   program sleeps, the clock jumps straight to the next timer event, so an idle Pico
   costs almost nothing. Tests skip the real-time pacing and run as fast as possible.
@@ -469,4 +469,5 @@ previous version and the run is marked red on GitHub's *Actions* tab.
 
 rp2040js: MIT · RP2040 boot ROM: BSD-3-Clause (Raspberry Pi) · MicroPython: MIT ·
 littlefs: BSD-3-Clause · littlefs-wasm: ISC · @wokwi/elements: MIT ·
-sdcard.py (micropython-lib): MIT.
+sdcard.py (micropython-lib, with one line changed so it also works with Wokwi's
+SD card, which doesn't answer the "set block size" command): MIT.
