@@ -22,15 +22,16 @@
     {
       "type": "wokwi-ds1307",
       "id": "rtc1",
-      "top": -34.2,
-      "left": 211.3,
+      "top": -5.4,
+      "left": 240.1,
       "attrs": {}
     },
     {
       "type": "wokwi-ds18b20",
       "id": "temp1",
-      "top": 65,
-      "left": 253,
+      "top": 128.98,
+      "left": 286.03,
+      "rotate": 90,
       "attrs": {
         "temperature": "4.5"
       }
@@ -38,8 +39,8 @@
     {
       "type": "wokwi-resistor",
       "id": "r2",
-      "top": 119,
-      "left": 163,
+      "top": 119.15,
+      "left": 163.2,
       "attrs": {
         "value": "4700"
       }
@@ -66,10 +67,11 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn1",
-      "top": 179,
-      "left": -144,
+      "top": 150.2,
+      "left": -172.8,
       "attrs": {
-        "color": "green"
+        "color": "green",
+        "xray": ""
       }
     }
   ],
@@ -90,19 +92,28 @@
       "sd1:DI",
       "pico:GP3",
       "blue",
-      []
+      [
+        "h38.4",
+        "v-16.04"
+      ]
     ],
     [
       "sd1:DO",
       "pico:GP4",
       "green",
-      []
+      [
+        "h19.2",
+        "v32.16"
+      ]
     ],
     [
       "sd1:CS",
       "pico:GP5",
       "gold",
-      []
+      [
+        "h48",
+        "v-6.29"
+      ]
     ],
     [
       "sd1:VCC",
@@ -120,43 +131,65 @@
       "pico:GND.8",
       "rtc1:GND",
       "black",
-      []
+      [
+        "h90.26",
+        "v-22.45"
+      ]
     ],
     [
       "pico:GP8",
       "rtc1:SDA",
       "cyan",
-      []
+      [
+        "h185.95",
+        "v-79.75"
+      ]
     ],
     [
       "pico:GP9",
       "rtc1:SCL",
       "purple",
-      []
+      [
+        "h128.35",
+        "v-79.85"
+      ]
     ],
     [
       "pico:3V3",
       "r2:1",
       "red",
-      []
+      [
+        "h42.26",
+        "v35.15",
+        "h48"
+      ]
     ],
     [
       "temp1:VCC",
       "pico:3V3",
       "red",
-      []
+      [
+        "h-163.2",
+        "v-111.95"
+      ]
     ],
     [
       "temp1:DQ",
       "r2:2",
       "orange",
-      []
+      [
+        "h-28.8",
+        "v-28.8"
+      ]
     ],
     [
       "pico:GP15",
       "r2:2",
       "orange",
-      []
+      [
+        "h214.75",
+        "v-70.41"
+      ]
     ],
     [
       "temp1:GND",
@@ -168,7 +201,10 @@
       "pico:GP16",
       "r1:1",
       "green",
-      []
+      [
+        "v25.59",
+        "h80.66"
+      ]
     ],
     [
       "r1:2",
@@ -180,7 +216,10 @@
       "led1:C",
       "pico:GND.5",
       "black",
-      []
+      [
+        "h-172.8",
+        "v-35.19"
+      ]
     ],
     [
       "btn1:2.r",
@@ -192,7 +231,10 @@
       "btn1:1.l",
       "pico:GND.4",
       "black",
-      []
+      [
+        "h115.2",
+        "v12.81"
+      ]
     ]
   ],
   "dependencies": {}
