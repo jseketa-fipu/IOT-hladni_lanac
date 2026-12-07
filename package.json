@@ -1,7 +1,7 @@
 {
   "name": "pico-sim",
   "version": "1.0.0",
-  "description": "Raspberry Pi Pico + MicroPython simulator in the browser (rp2040js), served from GitHub Pages",
+  "description": "Simulator Raspberry Pi Pica s MicroPythonom u pregledniku (rp2040js), objavljen na GitHub Pages",
   "scripts": {
     "fetch-firmware": "node scripts/fetch-firmware.mjs",
     "build": "node scripts/fetch-firmware.mjs && node scripts/build.mjs",
@@ -29,6 +29,7 @@
   "devDependencies": {
     "@types/node": "^26.6.10",
     "esbuild": "^0.28.2",
+    "pptxgenjs": "^4.0.1",
     "puppeteer-core": "^25.19.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

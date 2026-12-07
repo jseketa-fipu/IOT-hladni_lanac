@@ -1,0 +1,164 @@
+Nadzor hladnog lanca - rezultati automatskih testova
+Datum: 2026-12-07 20:01, kod: commit 5ca7650 + prijevod komentara i naziva testova
+Pokretanje: npm test   (= npm run test:py && npm run test:sim)
+Sazetak: logika 45/45 proslo, simulacija 78/78 proslo
+
+===== 1. Testovi logike: hladni_lanac.py u obicnom Pythonu (npm run test:py) =====
+test_alarm_na_mjerenju_130_s_nakon_prvog_izvan (test_hladni_lanac.Alarm.test_alarm_na_mjerenju_130_s_nakon_prvog_izvan) ... ok
+test_jedno_mjerenje_u_rasponu_ponistava_odbrojavanje (test_hladni_lanac.Alarm.test_jedno_mjerenje_u_rasponu_ponistava_odbrojavanje) ... ok
+test_kratko_prekoracenje_bez_alarma (test_hladni_lanac.Alarm.test_kratko_prekoracenje_bez_alarma) ... ok
+test_nema_alarma_u_rasponu (test_hladni_lanac.Alarm.test_nema_alarma_u_rasponu) ... ok
+test_neuspjelo_ocitanje_ne_mijenja_stanje (test_hladni_lanac.Alarm.test_neuspjelo_ocitanje_ne_mijenja_stanje) ... ok
+test_neuspjelo_ocitanje_ne_ponistava_odbrojavanje (test_hladni_lanac.Alarm.test_neuspjelo_ocitanje_ne_ponistava_odbrojavanje) ... ok
+test_poruka_alarma_samo_jednom (test_hladni_lanac.Alarm.test_poruka_alarma_samo_jednom) ... ok
+test_povratak_u_raspon_gasi_alarm (test_hladni_lanac.Alarm.test_povratak_u_raspon_gasi_alarm) ... ok
+test_preljev_ticks_ms (test_hladni_lanac.Alarm.test_preljev_ticks_ms) ... ok
+test_preniska_temperatura_je_alarm (test_hladni_lanac.Alarm.test_preniska_temperatura_je_alarm) ... ok
+test_prijelaz_s_visoke_na_nisku_je_isti_dogadaj (test_hladni_lanac.Alarm.test_prijelaz_s_visoke_na_nisku_je_isti_dogadaj) ... ok
+test_prvo_izvan_raspona_je_odbrojavanje (test_hladni_lanac.Alarm.test_prvo_izvan_raspona_je_odbrojavanje) ... ok
+test_tocno_dvije_minute_nije_alarm (test_hladni_lanac.Alarm.test_tocno_dvije_minute_nije_alarm) ... ok
+test_alarm_preko_ponoci_ne_broji_se_ponovno (test_hladni_lanac.DnevniSazetak.test_alarm_preko_ponoci_ne_broji_se_ponovno) ... ok
+test_broj_alarma_broji_prijelaze (test_hladni_lanac.DnevniSazetak.test_broj_alarma_broji_prijelaze) ... ok
+test_dan_bez_mjerenja (test_hladni_lanac.DnevniSazetak.test_dan_bez_mjerenja) ... ok
+test_min_max_prosjek (test_hladni_lanac.DnevniSazetak.test_min_max_prosjek) ... ok
+test_neuspjelo_ocitanje_broji_se_kao_greska (test_hladni_lanac.DnevniSazetak.test_neuspjelo_ocitanje_broji_se_kao_greska) ... ok
+test_resetiraj (test_hladni_lanac.DnevniSazetak.test_resetiraj) ... ok
+test_scenarij_kroz_alarm_i_sazetak (test_hladni_lanac.DnevniSazetak.test_scenarij_kroz_alarm_i_sazetak) ... ok
+test_tekst_i_redak (test_hladni_lanac.DnevniSazetak.test_tekst_i_redak) ... ok
+test_vrijeme_izvan_raspona_prati_stvarne_razmake (test_hladni_lanac.DnevniSazetak.test_vrijeme_izvan_raspona_prati_stvarne_razmake) ... ok
+test_datum_vrijeme (test_hladni_lanac.Oblikovanje.test_datum_vrijeme) ... ok
+test_opis_greske (test_hladni_lanac.Oblikovanje.test_opis_greske) ... ok
+test_redak_csv (test_hladni_lanac.Oblikovanje.test_redak_csv) ... ok
+test_redak_mjerenja (test_hladni_lanac.Oblikovanje.test_redak_mjerenja) ... ok
+test_trajanje (test_hladni_lanac.Oblikovanje.test_trajanje) ... ok
+test_uptime (test_hladni_lanac.Oblikovanje.test_uptime) ... ok
+test_85_je_vrijednost_ukljucenja (test_hladni_lanac.Ocitanje.test_85_je_vrijednost_ukljucenja) ... ok
+test_izvan_raspona_senzora (test_hladni_lanac.Ocitanje.test_izvan_raspona_senzora) ... ok
+test_normalna_vrijednost (test_hladni_lanac.Ocitanje.test_normalna_vrijednost) ... ok
+test_bez_alarma_nema_potvrde (test_hladni_lanac.Potvrda.test_bez_alarma_nema_potvrde) ... ok
+test_potvrda_gasi_led_do_novog_prekoracenja (test_hladni_lanac.Potvrda.test_potvrda_gasi_led_do_novog_prekoracenja) ... ok
+test_dani_bez_rtc_usporeduju_se_brojcano (test_hladni_lanac.PromjenaDana.test_dani_bez_rtc_usporeduju_se_brojcano) ... ok
+test_datum_naprijed_je_novi_dan (test_hladni_lanac.PromjenaDana.test_datum_naprijed_je_novi_dan) ... ok
+test_isti_dan (test_hladni_lanac.PromjenaDana.test_isti_dan) ... ok
+test_prazan_pocetak (test_hladni_lanac.PromjenaDana.test_prazan_pocetak) ... ok
+test_prijelaz_rtc_uptime_nastavlja_dan (test_hladni_lanac.PromjenaDana.test_prijelaz_rtc_uptime_nastavlja_dan) ... ok
+test_sat_vracen_unatrag_ne_zatvara_dan (test_hladni_lanac.PromjenaDana.test_sat_vracen_unatrag_ne_zatvara_dan) ... ok
+test_granice_su_u_rasponu (test_hladni_lanac.Raspon.test_granice_su_u_rasponu) ... ok
+test_drzano_pri_pokretanju (test_hladni_lanac.TipkaloTest.test_drzano_pri_pokretanju) ... ok
+test_dva_odvojena_pritiska (test_hladni_lanac.TipkaloTest.test_dva_odvojena_pritiska) ... ok
+test_jedan_pritisak_jednom (test_hladni_lanac.TipkaloTest.test_jedan_pritisak_jednom) ... ok
+test_preljev (test_hladni_lanac.TipkaloTest.test_preljev) ... ok
+test_titranje_pri_pritisku_i_otpustanju (test_hladni_lanac.TipkaloTest.test_titranje_pri_pritisku_i_otpustanju) ... ok
+
+----------------------------------------------------------------------
+Ran 45 tests in 0.001s
+
+OK
+
+===== 2. Testovi u simulaciji: main.py na MicroPythonu u emulatoru mikrokontrolera RP2040 (npm run test:sim) =====
+▶ Sat DS1307
+  ✔ čita početno vrijeme; ono je odmaknulo za simulirano vrijeme pokretanja (44.975281ms)
+  ✔ i2c.scan() nalazi samo 0x68 (adrese ispituje bit-bangingom) (91.551192ms)
+  ✔ vrijeme teče sa simuliranim vremenom i preko granica minute i sata (175.948836ms)
+  ✔ vrijeme postavljeno iz MicroPythona prelazi kraj dana, kraj mjeseca i prijestupni dan (359.201162ms)
+  ✔ ostale adrese dobivaju NACK (EIO, kao na pravom Picu), a sljedeći prijenos i dalje radi (27.303537ms)
+  ✔ MicroPython vidi vrijeme postavljeno s računala pomoću setTime() (17.641106ms)
+  ✔ RAM vraća ono što je zapisano, pokazivač prelazi 0x3F -> 0x00, kontrolni registar se pamti (148.683651ms)
+  ✔ CH (clock halt) zaustavlja sat, a brisanjem tog bita sat nastavlja raditi (83.752214ms)
+  ✔ 12-satni način koji postavi program čita se natrag u 12-satnom formatu (55.638077ms)
+  ✔ SoftI2C (bit-banging) na istim pinovima također čita i piše (210.007635ms)
+  ✔ detach() uklanja uređaj sa sabirnice (88.201343ms)
+✔ Sat DS1307 (1988.180589ms)
+✔ DS18B20: pretraga, pretvorbe, scratchpad, ROM naredbe (1991.530468ms)
+✔ DS18B20: iskopčanog senzora nema na sabirnici (353.135452ms)
+✔ DS18B20: dva senzora na istom pinu oba su pronađena i čitaju se zasebno (812.371874ms)
+✔ program hladnog lanca radi i bez SD kartice, sata i senzora (5257.489887ms)
+✔ scenarij hladnog lanca: alarm, potvrda, CSV i dnevni sažetak (zadano ponašanje hardvera) (10504.88452ms)
+✔ program hladnog lanca nastavlja postojeći CSV i ispisuje njegove zadnje retke (2436.542249ms)
+▶ scenarij: alarm
+  ✔ dugo prekoračenje, 10 C kroz 200 s -> jedan alarm na +130 s, LED svijetli; 5 C -> kraj, LED ugašena (15839.764923ms)
+  ✔ dugo prekoračenje, 0 C kroz 3 min -> alarm, kraj alarma nakon 3 min 0 s (9328.87625ms)
+  ✔ pretoplo pa prehladno bez povratka u raspon jedno je prekoračenje -> alarm (6255.42696ms)
+  ✔ pretoplo već pri uključenju: sažetak broji isto vrijeme izvan raspona kao [ALARM KRAJ] (7285.255637ms)
+✔ scenarij: alarm (38710.568531ms)
+▶ scenarij: tipkalo
+  ✔ pritisak bez alarma: točno jedan sažetak + zadnji retci CSV-a, i uz istitravanje i uz držanje (10230.747856ms)
+  ✔ potvrda tijekom alarma: LED se gasi uz poruku, alarm ostaje zapisan; novo prekoračenje -> novi alarm (15663.951123ms)
+  ✔ cijeli CSV iz REPL-a: Ctrl+C, zatim ispisi_csv(None) ispisuje svaki redak s kartice (5516.779136ms)
+✔ scenarij: tipkalo (31412.943349ms)
+▶ scenarij: dnevni sažetak
+  ✔ preko ponoći: točan sažetak dana ispisan i zapisan u sazetak.csv; novi dan počinje ispočetka (21338.464435ms)
+✔ scenarij: dnevni sažetak (21339.618487ms)
+▶ scenarij: kvarovi
+  ✔ senzor odspojen u radu: retci greska svakih 10 s, jedna poruka o grešci, bez alarma; spojen -> opet očitava (4181.572166ms)
+  ✔ kratki pad napajanja tijekom pretvorbe: 85 C nakon uključenja odbacuje se, ne zapisuje (2519.119231ms)
+  ✔ bez SD kartice pri pokretanju: jasna poruka, nadzor i alarm i dalje rade (7154.834783ms)
+  ✔ SD kartica izvađena u radu pa vraćena: jedna poruka o grešci, zapis se nastavlja (3687.346085ms)
+  ✔ senzor spojen tek nakon uključenja: već je prvo očitanje ispravno (nije 85 C) (2468.598717ms)
+  ✔ sat vraćen unatrag preko ponoći: svaki datum dobiva jedan redak sažetka, uz upozorenje (7211.500589ms)
+  ✔ SD kartica umetnuta tek nakon uključenja: zapis počinje od sljedećeg mjerenja (2682.274962ms)
+✔ scenarij: kvarovi (29906.082851ms)
+▶ scenarij: mjerenje i zapis
+  ✔ rad na 5.0 C: početne poruke, prvo očitanje odmah pa svakih 10 s, retci CSV-a, LED ugašena (6070.416896ms)
+  ✔ vrijednost nakon uključenja: 85.0 C iz scratchpada DS18B20 ne čita se i ne zapisuje (3695.172694ms)
+  ✔ kratko prekoračenje: 10 C kroz 60 s pa 5 C -> odbrojavanje, bez alarma, LED se ne pali (6269.017785ms)
+  ✔ granice raspona: 2.0 i 8.0 su u rasponu, 8.0625 i 1.9375 nisu (3948.467767ms)
+  ✔ bez RTC-a u sklopu: vremenske oznake od pokretanja +HH:MM:SS, zapis i dalje radi (3268.601114ms)
+✔ scenarij: mjerenje i zapis (23253.198508ms)
+✔ MicroPython montira SD karticu, piše i čita datoteke; računalo ih zatim pročita (7382.001854ms)
+✔ prazan utor: SDCard() baca OSError, a program nastavlja s radom (1012.189446ms)
+✔ FAT čitač na računalu: duga imena, oznake malih slova, podmape (820.369974ms)
+✔ formatFat16 bira ispravnu FAT16 geometriju i odbija veličine koje ne može podržati (0.989174ms)
+✔ MicroPython montira karticu od 3 MB, a računalo pročita datoteku (1062.196612ms)
+✔ MicroPython montira karticu od 4000 MB, a računalo pročita datoteku (4258.118622ms)
+▶ npm run sim
+  ✔ datoteka scenarija: alarm nakon 2 min, sažetak na tipkalo, provjere prolaze, kopija SD kartice (12763.895483ms)
+  ✔ neuspjele provjere završavaju kodom 1 i kažu što je nedostajalo (3287.748014ms)
+  ✔ --until zaustavlja ranije; ako se tekst za --until ne ispiše, provjera ne prolazi (4300.971327ms)
+  ✔ pogreške u naredbenom retku završavaju kodom 2 uz kratke upute, prije pokretanja simulacije (563.380784ms)
+✔ npm run sim (20917.611847ms)
+✔ pokreće se i izvršava main.py (RPI_PICO-20231227-v1.22.0.uf2) (519.703196ms)
+✔ pokreće se i izvršava main.py (RPI_PICO_W-20231227-v1.22.0.uf2) (181.984269ms)
+▶ provjere ožičenja (pločica nije potrebna)
+  ✔ dijagram projekta ispravno je ožičen (4.07635ms)
+  ✔ SD DO na pinu koji nije RX (0.897572ms)
+  ✔ SD DI i DO zamijenjeni (0.777427ms)
+  ✔ SD pinovi podijeljeni između SPI0 i SPI1 (0.514324ms)
+  ✔ SD VCC nije spojen (0.418845ms)
+  ✔ SD GND nije spojen (1.492217ms)
+  ✔ SD CS nije spojen (0.436378ms)
+  ✔ sat na 3V3 (0.659706ms)
+  ✔ SDA/SCL sata zamijenjeni (0.616345ms)
+  ✔ SCL sata na drugom I2C-u (0.744185ms)
+  ✔ DS18B20 bez pull-up otpornika (0.547406ms)
+  ✔ DS18B20 s parazitskim napajanjem (0.46386ms)
+  ✔ SD CS na pinu DQ senzora DS18B20 (0.608631ms)
+  ✔ SD CS na pinu SD DI (1.607012ms)
+  ✔ DS18B20 DQ na pinu SD DO (0.503533ms)
+  ✔ SD CS na pinu tipkala (0.551143ms)
+  ✔ tipfeler u žici tipkala (0.654808ms)
+  ✔ DS18B20 DQ na dva GPIO-a (0.545703ms)
+  ✔ kraj žice s nepoznatim pinom ili dijelom navodi se u upozorenju (1.110791ms)
+  ✔ Wokwijeve virtualne žice $serialMonitor nisu tipfeleri (0.558948ms)
+  ✔ dio na već zauzetom GPIO-u se ne priključuje (0.827582ms)
+  ✔ pull-up otpornik nije žica napajanja (13.722461ms)
+✔ provjere ožičenja (pločica nije potrebna) (40.283076ms)
+▶ spojevi na pravom MicroPythonu
+  ✔ pull otpornici, tipkala i strujni putovi LED-ica (588.61296ms)
+✔ spojevi na pravom MicroPythonu (588.898065ms)
+▶ projekt hladnog lanca sa svim dijelovima
+  ✔ alarm, LED, potvrda tipkalom, dnevni sažetak u ponoć, CSV datoteke na kartici (10241.836773ms)
+  ✔ opća logika pinova nikad ne prepisuje liniju DS18B20 (DQ pripada modelu) (2294.551831ms)
+  ✔ kartica čuva datoteke između pokretanja; vađenje kartice se prijavljuje (4399.709609ms)
+  ✔ postavke zadane prije priključivanja početni su uvjeti (2410.916466ms)
+  ✔ iskopčan senzor se prijavljuje, a nakon spajanja opet radi (2404.490797ms)
+  ✔ krivo spojeni dijelovi se ne priključuju i program to javlja (1757.26463ms)
+✔ projekt hladnog lanca sa svim dijelovima (23509.420604ms)
+ℹ tests 78
+ℹ suites 10
+ℹ pass 78
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51577.404167
