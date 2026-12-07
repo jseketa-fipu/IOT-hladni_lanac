@@ -1,6 +1,6 @@
-// Builds the LittleFS image MicroPython mounts at "/" and copies it into flash.
-// rp2040js doesn't emulate flash writes well enough for MicroPython to format
-// its own storage, so project files are placed in flash before boot (Wokwi does the same).
+// Izrađuje LittleFS sliku koju MicroPython montira na "/" i kopira je u flash memoriju.
+// rp2040js ne emulira pisanje u flash memoriju dovoljno dobro da MicroPython sam formatira
+// svoj prostor, pa se datoteke projekta upisuju u nju prije pokretanja (tako radi i Wokwi).
 
 import createLittleFS from 'littlefs';
 import type { ProjectFile } from './board.js';
@@ -8,7 +8,7 @@ import type { ProjectFile } from './board.js';
 const BLOCK_SIZE = 4096;
 const FLASH_SIZE = 2 * 1024 * 1024;
 
-/** Size of the filesystem at the end of flash, from MicroPython's mpconfigboard.h. */
+/** Veličina datotečnog sustava na kraju flash memorije, iz MicroPythonova mpconfigboard.h. */
 export const FS_BYTES = {
   RPI_PICO: 1408 * 1024,
   RPI_PICO_W: 848 * 1024,
@@ -47,7 +47,7 @@ export async function writeFilesystem(
   }, 'iii');
   const sync = lfs.addFunction(() => 0, 'ii');
 
-  // The wasm build exports no malloc, so file contents go in as a string (copied to the stack).
+  // Izrada za wasm ne izvozi malloc, pa sadržaj datoteke ulazi kao string (kopira se na stog).
   const writeFile = lfs.cwrap('lfs_write_file', null, ['number', 'string', 'string', 'number']);
   const config = lfs._new_lfs_config(read, prog, erase, sync, blockCount, BLOCK_SIZE);
   const fs = lfs._new_lfs();

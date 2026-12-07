@@ -1,6 +1,6 @@
-// CircuitSystem: the wiring of diagram.json (nets, LEDs, buttons, pull resistors) and the
-// part models it attaches, with the real project on real MicroPython.
-// Run alone: node --import tsx --test test/system.test.ts
+// CircuitSystem: ožičenje iz diagram.json (spojevi, LED-ice, tipkala, pull otpornici) i
+// modeli dijelova koje priključuje, sa stvarnim projektom na pravom MicroPythonu.
+// Pokretanje samo ovog testa: node --import tsx --test test/system.test.ts
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { GPIOPinState } from 'rp2040js';
@@ -9,7 +9,7 @@ import { bootBoard, bootSystem, projectDiagram, projectFiles } from './helpers.j
 
 const utc = (y: number, mo: number, d: number, h: number, mi: number, s: number) => new Date(Date.UTC(y, mo - 1, d, h, mi, s));
 
-/** A copy of the diagram with every wire end at `from` moved to `to` ("" removes those wires). */
+/** Kopija dijagrama u kojoj je svaki kraj žice na `from` premješten na `to` ("" uklanja te žice). */
 function rewire(from: string, to: string, diagram = projectDiagram()): Diagram {
   const copy: Diagram = structuredClone(diagram);
   copy.connections = copy.connections
@@ -18,7 +18,7 @@ function rewire(from: string, to: string, diagram = projectDiagram()): Diagram {
   return copy;
 }
 
-/** A copy of the diagram with the wire ends at `x` and `y` exchanged. */
+/** Kopija dijagrama u kojoj su krajevi žica na `x` i `y` zamijenjeni. */
 function swap(x: string, y: string, diagram = projectDiagram()): Diagram {
   const copy: Diagram = structuredClone(diagram);
   const other = (r: string) => (r === x ? y : r === y ? x : r);
@@ -33,7 +33,7 @@ function withoutPart(id: string, diagram = projectDiagram()): Diagram {
   };
 }
 
-/** The project diagram without the DS18B20's 4.7k pull-up (DQ and VCC wired straight to GP15 and 3V3). */
+/** Dijagram projekta bez pull-up otpornika od 4.7k za DS18B20 (DQ i VCC izravno na GP15 i 3V3). */
 function withoutPullUp(): Diagram {
   const d = withoutPart('r2');
   d.connections.push(['temp1:DQ', 'pico:GP15', 'orange', []], ['temp1:VCC', 'pico:3V3', 'red', []]);
@@ -46,8 +46,8 @@ function press(board: { runFor(ms: number): void }, system: CircuitSystem, id = 
   system.release(id);
 }
 
-describe('wiring checks (no board needed)', () => {
-  test('the project diagram is wired correctly', () => {
+describe('provjere ožičenja (pločica nije potrebna)', () => {
+  test('dijagram projekta ispravno je ožičen', () => {
     const system = new CircuitSystem(projectDiagram(), null);
     assert.deepEqual(system.warnings, []);
     assert.deepEqual(system.sensorIds, ['temp1']);
@@ -59,24 +59,24 @@ describe('wiring checks (no board needed)', () => {
   });
 
   const cases: [string, Diagram, string][] = [
-    ['SD DO on a non-RX pin', rewire('pico:GP4', 'pico:GP6'), 'sd1: DO must connect to an SPI RX pin (GP0/4/16/20 for SPI0)'],
-    ['SD DI and DO swapped', swap('pico:GP3', 'pico:GP4'), 'sd1: DI must connect to an SPI TX pin (GP3/7/19 for SPI0)'],
-    ['SD pins split over SPI0 and SPI1', rewire('pico:GP4', 'pico:GP12'), 'sd1: DO must connect to an SPI RX pin (GP0/4/16/20 for SPI0)'],
-    ['SD VCC not wired', rewire('sd1:VCC', ''), 'sd1: VCC must connect to 3V3 or VSYS or VBUS'],
-    ['SD GND not wired', rewire('sd1:GND', ''), 'sd1: GND must connect to a GND pin of the Pico'],
-    ['SD CS not wired', rewire('sd1:CS', ''), 'sd1: CS is not connected to a GPIO'],
-    ['RTC on 3V3', rewire('pico:VBUS', 'pico:3V3'), 'rtc1: 5V must connect to VBUS or VSYS (the DS1307 needs 5 V; on 3V3 it stays in battery backup mode and does not answer)'],
-    ['RTC SDA/SCL swapped', swap('pico:GP8', 'pico:GP9'), 'rtc1: SDA must connect to an I2C SDA pin (GP0/4/8/12/16/20/28 for I2C0, GP2/6/10/14/18/22/26 for I2C1)'],
-    ['RTC SCL on the other I2C', rewire('pico:GP9', 'pico:GP11'), 'rtc1: SCL must connect to an I2C SCL pin (GP1/5/9/13/17/21 for I2C0, like SDA)'],
-    ['DS18B20 without pull-up', withoutPullUp(), 'temp1: DQ needs a pull-up resistor (4.7 kΩ) to 3V3'],
-    ['DS18B20 parasite power', { ...withoutPart('r2'), connections: [...withoutPart('r2').connections, ['temp1:DQ', 'pico:GP15', '', []], ['temp1:VCC', 'pico:GND.6', '', []]] }, 'temp1: parasite power (VCC on GND) is not supported'],
-    // One GPIO, two roles: the later part (diagram order sd1, rtc1, temp1) is not attached.
-    ['SD CS on the DS18B20 DQ pin', rewire('pico:GP5', 'pico:GP15'), 'temp1: DQ (GP15) is already used by sd1 CS'],
-    ['SD CS on the SD DI pin', rewire('pico:GP5', 'pico:GP3'), 'sd1: CS (GP3) is already used by sd1 DI'],
-    ['DS18B20 DQ on the SD DO pin', rewire('pico:GP15', 'pico:GP4'), 'temp1: DQ (GP4) is already used by sd1 DO'],
-    ['SD CS on the button pin', rewire('pico:GP5', 'pico:GP14'), 'btn1: GP14 belongs to sd1 CS, so btn1 on it is ignored'],
-    ['typo in a button wire', rewire('btn1:2.r', 'btn1:2.x'), 'connection 19 (btn1:2.x - pico:GP14): btn1 has no pin "2.x"'],
-    ['DS18B20 DQ on two GPIOs', { ...projectDiagram(), connections: [...projectDiagram().connections, ['temp1:DQ', 'pico:GP13', 'orange', []]] }, 'temp1: DQ is connected to several GPIOs (GP13, GP15)'],
+    ['SD DO na pinu koji nije RX', rewire('pico:GP4', 'pico:GP6'), 'sd1: DO must connect to an SPI RX pin (GP0/4/16/20 for SPI0)'],
+    ['SD DI i DO zamijenjeni', swap('pico:GP3', 'pico:GP4'), 'sd1: DI must connect to an SPI TX pin (GP3/7/19 for SPI0)'],
+    ['SD pinovi podijeljeni između SPI0 i SPI1', rewire('pico:GP4', 'pico:GP12'), 'sd1: DO must connect to an SPI RX pin (GP0/4/16/20 for SPI0)'],
+    ['SD VCC nije spojen', rewire('sd1:VCC', ''), 'sd1: VCC must connect to 3V3 or VSYS or VBUS'],
+    ['SD GND nije spojen', rewire('sd1:GND', ''), 'sd1: GND must connect to a GND pin of the Pico'],
+    ['SD CS nije spojen', rewire('sd1:CS', ''), 'sd1: CS is not connected to a GPIO'],
+    ['sat na 3V3', rewire('pico:VBUS', 'pico:3V3'), 'rtc1: 5V must connect to VBUS or VSYS (the DS1307 needs 5 V; on 3V3 it stays in battery backup mode and does not answer)'],
+    ['SDA/SCL sata zamijenjeni', swap('pico:GP8', 'pico:GP9'), 'rtc1: SDA must connect to an I2C SDA pin (GP0/4/8/12/16/20/28 for I2C0, GP2/6/10/14/18/22/26 for I2C1)'],
+    ['SCL sata na drugom I2C-u', rewire('pico:GP9', 'pico:GP11'), 'rtc1: SCL must connect to an I2C SCL pin (GP1/5/9/13/17/21 for I2C0, like SDA)'],
+    ['DS18B20 bez pull-up otpornika', withoutPullUp(), 'temp1: DQ needs a pull-up resistor (4.7 kΩ) to 3V3'],
+    ['DS18B20 s parazitskim napajanjem', { ...withoutPart('r2'), connections: [...withoutPart('r2').connections, ['temp1:DQ', 'pico:GP15', '', []], ['temp1:VCC', 'pico:GND.6', '', []]] }, 'temp1: parasite power (VCC on GND) is not supported'],
+    // Jedan GPIO, dvije uloge: kasniji dio (redoslijed u dijagramu sd1, rtc1, temp1) se ne priključuje.
+    ['SD CS na pinu DQ senzora DS18B20', rewire('pico:GP5', 'pico:GP15'), 'temp1: DQ (GP15) is already used by sd1 CS'],
+    ['SD CS na pinu SD DI', rewire('pico:GP5', 'pico:GP3'), 'sd1: CS (GP3) is already used by sd1 DI'],
+    ['DS18B20 DQ na pinu SD DO', rewire('pico:GP15', 'pico:GP4'), 'temp1: DQ (GP4) is already used by sd1 DO'],
+    ['SD CS na pinu tipkala', rewire('pico:GP5', 'pico:GP14'), 'btn1: GP14 belongs to sd1 CS, so btn1 on it is ignored'],
+    ['tipfeler u žici tipkala', rewire('btn1:2.r', 'btn1:2.x'), 'connection 19 (btn1:2.x - pico:GP14): btn1 has no pin "2.x"'],
+    ['DS18B20 DQ na dva GPIO-a', { ...projectDiagram(), connections: [...projectDiagram().connections, ['temp1:DQ', 'pico:GP13', 'orange', []]] }, 'temp1: DQ is connected to several GPIOs (GP13, GP15)'],
   ];
   for (const [name, diagram, warning] of cases) {
     test(name, () => {
@@ -85,7 +85,7 @@ describe('wiring checks (no board needed)', () => {
     });
   }
 
-  test('wire ends with an unknown pin or part are named', () => {
+  test('kraj žice s nepoznatim pinom ili dijelom navodi se u upozorenju', () => {
     assert.deepEqual(new CircuitSystem(rewire('pico:GP5', 'pico:GP99'), null).warnings, [
       'connection 5 (sd1:CS - pico:GP99): pico has no pin "GP99"',
       'sd1: CS is not connected to a GPIO',
@@ -96,20 +96,20 @@ describe('wiring checks (no board needed)', () => {
     ]);
   });
 
-  test("Wokwi's virtual $serialMonitor wires are not typos", () => {
+  test("Wokwijeve virtualne žice $serialMonitor nisu tipfeleri", () => {
     const d = projectDiagram();
     d.connections.push(['pico:GP0', '$serialMonitor:RX', '', []], ['pico:GP1', '$serialMonitor:TX', '', []]);
     assert.deepEqual(new CircuitSystem(d, null).warnings, []);
   });
 
-  test('a part on a GPIO that is already taken is not attached', () => {
+  test('dio na već zauzetom GPIO-u se ne priključuje', () => {
     const system = new CircuitSystem(rewire('pico:GP5', 'pico:GP15'), null);
     assert.deepEqual(system.pinsOf('sd1'), { SCK: 2, DI: 3, DO: 4, CS: 15, spi: 0 });
     assert.equal(system.pinsOf('temp1'), undefined);
   });
 
-  test('a pull-up resistor is not a power wire', () => {
-    // DS18B20 VCC fed through a resistor (r9) only; the DQ pull-up r2 still goes to 3V3.
+  test('pull-up otpornik nije žica napajanja', () => {
+    // VCC senzora DS18B20 napaja se samo preko otpornika (r9); pull-up r2 na DQ i dalje ide na 3V3.
     const d = rewire('temp1:VCC', '');
     d.parts.push({ type: 'wokwi-resistor', id: 'r9', top: 0, left: 0 });
     d.connections.push(['r2:2', 'pico:3V3', 'red', []], ['temp1:VCC', 'r9:1', 'red', []], ['r9:2', 'pico:3V3', 'red', []]);
@@ -118,12 +118,12 @@ describe('wiring checks (no board needed)', () => {
   });
 });
 
-describe('nets on real MicroPython', () => {
-  // GP10: pull-down resistor to GND, internal pull-up -> the resistor wins (reads 0).
-  // GP11: pull-up resistor to 3V3, internal pull-down -> reads 1.
-  // GP12: wired to nothing but a resistor to a floating pin -> internal pull decides.
-  // GP17 drives LED2 through r2; GP18 drives low with a pull-up on its net: LED3 (anode on
-  // 3V3 through r4, cathode on GP18 through r5) lights only while GP18 is low.
+describe('spojevi na pravom MicroPythonu', () => {
+  // GP10: pull-down otpornik na GND, interni pull-up -> otpornik pobjeđuje (čita se 0).
+  // GP11: pull-up otpornik na 3V3, interni pull-down -> čita se 1.
+  // GP12: spojen samo na otpornik koji vodi na nespojen pin -> odlučuje interni pull.
+  // GP17 pogoni LED2 preko r2; GP18 daje nisku razinu, uz pull-up na svom spoju: LED3 (anoda na
+  // 3V3 preko r4, katoda na GP18 preko r5) svijetli samo dok je GP18 nisko.
   const DIAGRAM: Diagram = {
     parts: [
       { type: 'board-pi-pico-w', id: 'pico', top: 0, left: 0 },
@@ -150,7 +150,7 @@ describe('nets on real MicroPython', () => {
       ['r4:2', 'led3:A', '', []],
       ['led3:C', 'r5:1', '', []],
       ['r5:2', 'pico:GP18', '', []],
-      // button between GP11 and GND: pressed, the wire beats the pull-up resistor
+      // tipkalo između GP11 i GND: kad je pritisnuto, žica nadjača pull-up otpornik
       ['btn:1.l', 'pico:GP11', '', []],
       ['btn:2.l', 'pico:GND.6', '', []],
     ],
@@ -168,7 +168,7 @@ def show():
 show()
 `;
 
-  test('pull resistors, buttons and LED current paths', async () => {
+  test('pull otpornici, tipkala i strujni putovi LED-ica', async () => {
     const board = await bootBoard([{ name: 'main.py', content: MAIN }]);
     const system = new CircuitSystem(DIAGRAM, board);
     board.runUntilOutput('=> ', 3000);
@@ -199,8 +199,8 @@ show()
   });
 });
 
-describe('the cold-chain project with all parts', () => {
-  test('alarm, LED, button acknowledge, daily summary at midnight, CSV files on the card', async () => {
+describe('projekt hladnog lanca sa svim dijelovima', () => {
+  test('alarm, LED, potvrda tipkalom, dnevni sažetak u ponoć, CSV datoteke na kartici', async () => {
     const { board, system } = await bootSystem({ temperatures: { temp1: 5 }, rtcTime: utc(2026, 11, 17, 23, 58, 0) });
     assert.deepEqual(system.warnings, []);
     board.runUntilOutput('[START] tipkalo', 5000);
@@ -217,8 +217,8 @@ describe('the cold-chain project with all parts', () => {
     assert.match(board.output, /\[DNEVNI SAZETAK\] 2026-11-17: mjerenja \d+, min 5\.00 C, max 10\.00 C/);
     assert.match(board.output, /\[MJERENJE\] 2026-11-18 00:00:0\d \| 10\.00 C \| ODBROJAVANJE/);
 
-    // The button acknowledges; readings on GP15 keep working while GP14 changes
-    // (the DS18B20 model owns GP15, the generic input logic must not touch it).
+    // Tipkalo potvrđuje alarm; očitanja na GP15 i dalje rade dok se GP14 mijenja
+    // (GP15 pripada modelu DS18B20, opća logika ulaza ne smije ga dirati).
     let from = board.output.length;
     press(board, system);
     board.runFor(500);
@@ -245,25 +245,25 @@ describe('the cold-chain project with all parts', () => {
     assert.deepEqual(system.cardFiles('sd1').map((f) => f.name).sort(), ['hladnjaca.csv', 'sazetak.csv']);
   });
 
-  test('the generic pin logic never overwrites the DS18B20 line (DQ is owned by the model)', async () => {
+  test('opća logika pinova nikad ne prepisuje liniju DS18B20 (DQ pripada modelu)', async () => {
     const { board, system } = await bootSystem();
     board.runUntilOutput('[RTC] sat', 5000);
     const sensor = system.sensors.get('temp1')!;
     const dq = board.pin(15);
-    // Stop while the sensor holds the line low (presence pulse or a 0 bit), the master released.
+    // Stani dok senzor drži liniju nisko (impuls prisutnosti ili bit 0), a master ju je otpustio.
     const sensorOnly = () => sensor.pulling && dq.value !== GPIOPinState.Low;
     assert.ok(board.runUntil(sensorOnly, 2000, 0.005), 'sensor never held DQ low on its own');
     assert.equal(dq.inputValue, false);
-    system.press('btn1'); // recomputes every generic input; GP15's net has a pull-up to 3V3
+    system.press('btn1'); // ponovno računa sve opće ulaze; spoj GP15 ima pull-up na 3V3
     assert.equal(dq.inputValue, false, 'button press must not release the DS18B20 line');
     system.release('btn1');
     assert.equal(dq.inputValue, false);
   });
 
-  test('the card keeps its files across runs; pulling it out is reported', async () => {
+  test('kartica čuva datoteke između pokretanja; vađenje kartice se prijavljuje', async () => {
     const { board, system } = await bootSystem();
     board.runUntilOutput('[START] tipkalo', 5000);
-    board.runFor(12_000); // two measurements
+    board.runFor(12_000); // dva mjerenja
     system.detach();
     assert.equal(system.sdCards.size, 0);
     assert.match(system.cardFiles('sd1').find((f) => f.name === 'hladnjaca.csv') ? 'ok' : '', /ok/, 'files readable after Stop');
@@ -279,7 +279,7 @@ describe('the cold-chain project with all parts', () => {
     assert.ok(!board2.output.includes('Traceback'), board2.output);
   });
 
-  test('settings made before attach are the initial conditions', async () => {
+  test('postavke zadane prije priključivanja početni su uvjeti', async () => {
     const system = new CircuitSystem(projectDiagram(), null);
     system.setTemperature('temp1', -18.5);
     system.setRtcTime('rtc1', utc(2030, 1, 2, 3, 4, 5));
@@ -292,7 +292,7 @@ describe('the cold-chain project with all parts', () => {
     assert.match(board.output, /\[MJERENJE\] 2030-01-02 03:04:\d\d \| -18\.50 C \| ODBROJAVANJE/);
   });
 
-  test('a disconnected sensor is reported and comes back', async () => {
+  test('iskopčan senzor se prijavljuje, a nakon spajanja opet radi', async () => {
     const { board, system } = await bootSystem();
     system.setSensorConnected('temp1', false);
     board.runUntilOutput('[START] tipkalo', 5000);
@@ -302,7 +302,7 @@ describe('the cold-chain project with all parts', () => {
     board.runUntilOutput('| 4.50 C |', 15_000);
   });
 
-  test('miswired parts are not attached and the program says so', async () => {
+  test('krivo spojeni dijelovi se ne priključuju i program to javlja', async () => {
     const diagram = rewire('pico:GP4', 'pico:GP6', withoutPullUp());
     const { board, system } = await bootSystem({ diagram });
     assert.deepEqual([...system.warnings].sort(), [

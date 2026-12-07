@@ -1,5 +1,5 @@
-// microSD card (SPI) + FAT16: real MicroPython mounts it with micropython-lib's
-// sdcard.py, writes and reads files; the host reads the same files back.
+// microSD kartica (SPI) + FAT16: pravi MicroPython montira je pomoću sdcard.py iz
+// micropython-liba, piše i čita datoteke; računalo zatim čita te iste datoteke.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -69,7 +69,7 @@ function value(output: string, key: string): string {
   return m[1].trim();
 }
 
-test('MicroPython mounts the SD card, writes and reads files; host reads them back', async () => {
+test('MicroPython montira SD karticu, piše i čita datoteke; računalo ih zatim pročita', async () => {
   const board = await bootBoard([SDCARD_PY, { name: 'main.py', content: MAIN }]);
   const card = new SDCard(board, { spi: 0, csGpio: 5 });
   board.runUntil(() => /DONE|Traceback/.test(board.output), 120000, 10);
@@ -82,16 +82,16 @@ test('MicroPython mounts the SD card, writes and reads files; host reads them ba
   assert.equal(value(out, 'LISTDIR'), "['big.bin', 'mjerenja.csv']");
   assert.equal(value(out, 'REMOUNT_MATCH'), 'True');
   const [bsize, blocks, bfree] = value(out, 'STATVFS').split(' ').map(Number);
-  assert.equal(bsize, 2048); // 4 sectors per cluster on a 64 MB card
+  assert.equal(bsize, 2048); // 4 sektora po klasteru na kartici od 64 MB
   assert.ok(blocks > 30000 && blocks < 33000, `blocks=${blocks}`);
   assert.ok(bfree < blocks && bfree > blocks - 20, `bfree=${bfree}`);
 
-  // multi-block paths were really used
+  // stvarno su korišteni prijenosi više blokova
   assert.ok(card.stats.cmd25 > 0, `cmd25=${card.stats.cmd25}`);
   assert.ok(card.stats.cmd18 > 0, `cmd18=${card.stats.cmd18}`);
   assert.ok(card.stats.cmd24 > 0 && card.stats.cmd17 > 0);
 
-  // host side
+  // strana računala
   const csvLen = Number(value(out, 'CSV_MATCH').split(' ')[1]);
   const files = card.files();
   assert.deepEqual(
@@ -101,12 +101,12 @@ test('MicroPython mounts the SD card, writes and reads files; host reads them ba
   const csv = files.find((f) => f.name === 'mjerenja.csv')!;
   assert.equal(csv.size, csvLen);
   const text = card.readText('mjerenja.csv')!;
-  // byte for byte what MicroPython wrote (and read back as equal to what it meant to write)
+  // bajt po bajt ono što je MicroPython zapisao (i pročitao natrag jednako onome što je htio zapisati)
   assert.equal(createHash('sha256').update(csv.data).digest('hex'), value(out, 'CSV_SHA256'));
   assert.equal(createHash('sha256').update(text).digest('hex'), value(out, 'CSV_SHA256'));
   const lines = text.split('\n');
   assert.equal(lines[0], 'vrijeme,temperatura');
-  assert.equal(lines.length, 302); // header + 300 + trailing ''
+  assert.equal(lines.length, 302); // zaglavlje + 300 + završni ''
   assert.equal(lines[1], '2026-11-25 10:00:00,4.00');
   assert.equal(lines[300], '2026-11-25 10:04:59,5.30');
   const big = files.find((f) => f.name === 'big.bin')!;
@@ -114,13 +114,13 @@ test('MicroPython mounts the SD card, writes and reads files; host reads them ba
   assert.ok(big.data.every((b, i) => b === ((i * 7 + 3) & 0xff)));
   assert.equal(card.readText('nope.txt'), null);
 
-  // reset() erases the card
+  // reset() briše karticu
   card.reset();
   assert.deepEqual(card.files(), []);
   card.detach();
 });
 
-test('empty slot: SDCard() raises OSError and the program continues', async () => {
+test('prazan utor: SDCard() baca OSError, a program nastavlja s radom', async () => {
   const main = `
 import sdcard
 from machine import Pin, SPI
@@ -140,8 +140,8 @@ print('CONTINUES')
   assert.ok(!board.output.includes('MOUNTED'));
 });
 
-test('host-side FAT reader: long names, lowercase flags, subdirectories', async () => {
-  // MicroPython writes these; the reader must return them as written.
+test('FAT čitač na računalu: duga imena, oznake malih slova, podmape', async () => {
+  // Ovo zapisuje MicroPython; čitač mora vratiti imena onako kako su zapisana.
   const main = `
 import os, sdcard
 from machine import Pin, SPI
@@ -167,7 +167,7 @@ print('DONE')
   assert.equal(byName.size, 3);
 });
 
-test('formatFat16 picks valid FAT16 geometry and rejects sizes it cannot hold', () => {
+test('formatFat16 bira ispravnu FAT16 geometriju i odbija veličine koje ne može podržati', () => {
   const blocks = new Map<number, Uint8Array>();
   const store: BlockStore = {
     read: (lba) => blocks.get(lba)?.slice() ?? new Uint8Array(512),
@@ -181,11 +181,11 @@ test('formatFat16 picks valid FAT16 geometry and rejects sizes it cannot hold', 
     assert.equal(boot[511], 0xaa);
     assert.deepEqual(listFiles(store), []);
   }
-  assert.throws(() => formatFat16(store, 2048)); // 1 MB: too small for FAT16
+  assert.throws(() => formatFat16(store, 2048)); // 1 MB: premalo za FAT16
 });
 
 for (const sizeMB of [3, 4000]) {
-  test(`MicroPython mounts a ${sizeMB} MB card and the host reads the file`, async () => {
+  test(`MicroPython montira karticu od ${sizeMB} MB, a računalo pročita datoteku`, async () => {
     const main = `
 import os, sdcard
 from machine import Pin, SPI

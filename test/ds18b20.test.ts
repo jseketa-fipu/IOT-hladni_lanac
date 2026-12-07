@@ -1,4 +1,4 @@
-// DS18B20 model driven by real MicroPython's onewire / ds18x20 modules on GP15.
+// Model senzora DS18B20 kojim upravljaju moduli onewire / ds18x20 pravog MicroPythona na GP15.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Board } from '../src/board.js';
@@ -6,9 +6,9 @@ import { DS18B20 } from '../src/devices/ds18b20.js';
 import { crc8 } from '../src/devices/onewire-crc.js';
 import { bootBoard } from './helpers.js';
 
-// main.py defines helpers and returns to the REPL; the test calls them one line at a time.
-// Every helper prints a single line starting with "=> " (never typed, so the REPL echo
-// of the command can't be mistaken for the answer).
+// main.py definira pomoćne funkcije i vraća se u REPL; test ih poziva redak po redak.
+// Svaka pomoćna funkcija ispisuje jedan redak koji počinje s "=> " (to se nikad ne upisuje,
+// pa se REPL-ov odjek naredbe ne može zamijeniti s odgovorom).
 const MAIN = `
 import onewire, ds18x20, time
 from machine import Pin
@@ -76,12 +76,12 @@ print('READY')
 
 async function boot(): Promise<Board> {
   const board = await bootBoard([{ name: 'main.py', content: MAIN }]);
-  // main.py prints READY and ends; MicroPython then shows the REPL prompt.
+  // main.py ispiše READY i završi; MicroPython tada prikaže REPL-ov prompt.
   assert.ok(board.runUntil(() => /READY[\s\S]*>>> /.test(board.output), 5000, 5), board.output);
   return board;
 }
 
-/** Run one REPL line, return the text after "=> " on the answer line. */
+/** Izvrši jedan redak u REPL-u i vrati tekst iza "=> " u retku s odgovorom. */
 function call(board: Board, line: string, maxMs = 5000): string {
   const from = board.output.length;
   board.send(line + '\r');
@@ -99,18 +99,18 @@ function call(board: Board, line: string, maxMs = 5000): string {
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
-test('DS18B20: scan, conversions, scratchpad, ROM commands', async () => {
+test('DS18B20: pretraga, pretvorbe, scratchpad, ROM naredbe', async () => {
   const board = await boot();
   const sensor = new DS18B20(board, 15, { temperature: 21.5, serial: [0x11, 0x22, 0x33, 0x44, 0x55, 0x66] });
   const rom = hex(sensor.rom);
   assert.equal(sensor.rom[0], 0x28);
   assert.equal(crc8(sensor.rom), 0);
 
-  // Search ROM finds exactly this sensor, and the firmware's own crc8 accepts its ROM.
+  // Search ROM nalazi točno ovaj senzor, a crc8 iz samog firmwarea prihvaća njegov ROM.
   assert.equal(call(board, 'scan()'), rom);
   assert.equal(call(board, 'romcrc()'), '0');
 
-  // Before any conversion the scratchpad holds the power-on value 85.0 C.
+  // Prije prve pretvorbe scratchpad sadrži početnu vrijednost nakon uključenja, 85.0 C.
   assert.equal(call(board, `temp('${rom}', convert=False)`), '85.0');
 
   for (const t of [21.5, -10.5, 5.0625, 2.0, 8.0, 0, -0.0625, 125, -55, 85]) {
@@ -118,14 +118,14 @@ test('DS18B20: scan, conversions, scratchpad, ROM commands', async () => {
     assert.equal(Number(call(board, `temp('${rom}')`)), t, `temperature ${t}`);
   }
 
-  // Quantised to 1/16 C (12-bit) and clamped to the sensor's range.
+  // Zaokruženo na korak od 1/16 C (12 bita) i ograničeno na raspon senzora.
   sensor.temperature = 23.03;
   assert.equal(call(board, `temp('${rom}')`), '23.0');
   sensor.temperature = 200;
   assert.equal(sensor.temperature, 125);
 
-  // The value is latched when a conversion completes: changing the temperature without
-  // converting, or reading before 750 ms, still gives the previous measurement.
+  // Vrijednost se sprema kad pretvorba završi: ako se temperatura promijeni bez pretvorbe,
+  // ili se čita prije isteka 750 ms, i dalje se dobiva prethodno mjerenje.
   sensor.temperature = 30;
   assert.equal(call(board, `temp('${rom}')`), '30.0');
   sensor.temperature = 40;
@@ -134,19 +134,19 @@ test('DS18B20: scan, conversions, scratchpad, ROM commands', async () => {
   board.runFor(700);
   assert.equal(call(board, `temp('${rom}', convert=False)`), '40.0');
 
-  // Read slots after CONVERT T: 0 while converting (750 ms), 1 when done.
+  // Bitovi pročitani nakon CONVERT T: 0 dok pretvorba traje (750 ms), 1 kad je gotova.
   assert.equal(call(board, 'busy()'), '0 0 1');
 
-  // READ ROM and READ POWER SUPPLY.
+  // READ ROM i READ POWER SUPPLY.
   assert.equal(call(board, 'readrom()'), rom);
   assert.equal(call(board, 'power()'), '1');
 
-  // Full scratchpad: temp 40.0 = 0x0280, TH 0x4B, TL 0x46, config 0x7F, FF 0C 10, CRC.
+  // Cijeli scratchpad: temp 40.0 = 0x0280, TH 0x4B, TL 0x46, konfiguracija 0x7F, FF 0C 10, CRC.
   const pad = call(board, `scratch('${rom}')`);
   assert.equal(pad.slice(0, 16), '80024b467fff0c10');
   assert.equal(crc8(Buffer.from(pad, 'hex')), 0);
 
-  // WRITE SCRATCHPAD: 9-bit resolution -> 0.5 C steps, 93.75 ms conversion.
+  // WRITE SCRATCHPAD: razlučivost 9 bita -> koraci od 0.5 C, pretvorba traje 93.75 ms.
   assert.equal(call(board, `setcfg('${rom}', 0x50, 0x0A, 0x1F)`), 'ok');
   assert.equal(call(board, `scratch('${rom}')`).slice(4, 10), '500a1f');
   sensor.temperature = 5.0625;
@@ -155,7 +155,7 @@ test('DS18B20: scan, conversions, scratchpad, ROM commands', async () => {
   assert.equal(call(board, `temp('${rom}', wait=100)`), '5.5');
 });
 
-test('DS18B20: disconnected sensor is absent from the bus', async () => {
+test('DS18B20: iskopčanog senzora nema na sabirnici', async () => {
   const board = await boot();
   const sensor = new DS18B20(board, 15, { temperature: 12.25 });
   const rom = hex(sensor.rom);
@@ -170,19 +170,19 @@ test('DS18B20: disconnected sensor is absent from the bus', async () => {
   assert.equal(call(board, 'scan()'), 'none');
 });
 
-test('DS18B20: two sensors on one pin are both found and read separately', async () => {
+test('DS18B20: dva senzora na istom pinu oba su pronađena i čitaju se zasebno', async () => {
   const board = await boot();
   const a = new DS18B20(board, 15, { temperature: 18.75, serial: [0x01, 0x00, 0x00, 0x00, 0x00, 0x00] });
-  // Serial differs from a's in several bits, so search ROM must branch more than once.
+  // Serijski broj razlikuje se od a-ovog u više bitova, pa se Search ROM mora granati više puta.
   const b = new DS18B20(board, 15, { temperature: -3.125, serial: [0x03, 0x80, 0x00, 0x7f, 0x00, 0x00] });
   const roms = call(board, 'scan()').split(' ').sort();
   assert.deepEqual(roms, [hex(a.rom), hex(b.rom)].sort());
   for (const r of roms) assert.equal(crc8(Buffer.from(r, 'hex')), 0);
-  // One CONVERT T with SKIP ROM converts both; MATCH ROM selects each one.
+  // Jedan CONVERT T uz SKIP ROM pokreće pretvorbu na oba; MATCH ROM odabire svaki posebno.
   assert.equal(call(board, `temp('${hex(a.rom)}')`), '18.75');
   assert.equal(call(board, `temp('${hex(b.rom)}', convert=False)`), '-3.125');
 
-  // Three sensors, default serials (distinct per instance).
+  // Tri senzora, zadani serijski brojevi (različiti za svaku instancu).
   const c = new DS18B20(board, 15, { temperature: 50 });
   const roms3 = call(board, 'scan()').split(' ');
   assert.equal(roms3.length, 3);

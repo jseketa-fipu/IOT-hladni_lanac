@@ -1,4 +1,4 @@
-// Downloads the official MicroPython firmware images into public/firmware.
+// Preuzima službene slike MicroPython firmwarea u public/firmware.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 
 const BASE = 'https://micropython.org/resources/firmware/';

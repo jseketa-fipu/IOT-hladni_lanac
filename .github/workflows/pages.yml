@@ -1,5 +1,5 @@
-# Builds the simulator and publishes dist/ to GitHub Pages on every push to main.
-# One-time setup: repo Settings → Pages → Source: "GitHub Actions".
+# Izrađuje simulator i objavljuje dist/ na GitHub Pages pri svakom pushu na main.
+# Jednokratna postavka: Settings repozitorija → Pages → Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 
 on:
@@ -26,9 +26,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build          # also downloads the MicroPython firmware
+      - run: npm run build          # preuzima i MicroPython firmware
       - run: npm run typecheck
-      - run: npm test               # boots MicroPython headless and runs project/main.py
+      - run: npm test               # pokreće MicroPython bez preglednika i izvodi project/main.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

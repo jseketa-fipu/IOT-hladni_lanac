@@ -1,25 +1,25 @@
-// A microSD card in SPI mode (SDHC, CSD v2, block addressing) wired to one of the
-// RP2040's SPI controllers, with CS on a plain GPIO. Written against micropython-lib's
-// sdcard.py (project/sdcard.py), so MicroPython can os.mount() it as a FAT volume.
-// The card comes formatted as FAT16; the host reads files back with files()/readText().
+// microSD kartica u SPI načinu (SDHC, CSD v2, blokovsko adresiranje) spojena na jedan od
+// SPI kontrolera RP2040, s CS-om na običnom GPIO-u. Pisana prema sdcard.py iz micropython-liba
+// (project/sdcard.py), pa je MicroPython može montirati s os.mount() kao FAT volumen.
+// Kartica dolazi formatirana kao FAT16; računalo datoteke čita natrag s files()/readText().
 //
-// SPI is full duplex: the byte the card returns while the Pico clocks out byte N was
-// decided before byte N arrived. The model keeps an output queue: each transmitted byte
-// first takes the next queued MISO byte (0xFF when empty), then is processed, which may
-// queue the response (so every response starts on the byte after the command).
-// Each byte takes 8 SPI clock periods of simulated time, like the real bus, so DMA
-// transfers keep TX and RX in step.
+// SPI je full duplex: bajt koji kartica vraća dok Pico šalje bajt N određen je prije
+// nego što je bajt N stigao. Model drži izlazni red: svaki poslani bajt prvo uzme
+// sljedeći MISO bajt iz reda (0xFF kad je prazan), a zatim se obradi, što može u red
+// staviti odgovor (pa svaki odgovor počinje na bajtu nakon naredbe).
+// Svaki bajt traje 8 perioda SPI takta simuliranog vremena, kao na pravoj sabirnici, pa
+// DMA prijenosi drže TX i RX usklađenima.
 
 import { GPIOPinState } from 'rp2040js';
 import type { Board } from '../board.js';
 import { type BlockStore, type FatFile, SECTOR, formatFat16, listFiles } from './fat.js';
 
 export interface SDCardOptions {
-  /** SPI controller: 0 (SCK GP2, MOSI GP3, MISO GP4 in the group's wiring) or 1. */
+  /** SPI kontroler: 0 (SCK GP2, MOSI GP3, MISO GP4 u ožičenju grupe) ili 1. */
   spi: 0 | 1;
-  /** GPIO used as chip select (driven by sdcard.py; card is selected while it is low). */
+  /** GPIO koji služi kao chip select (pogoni ga sdcard.py; kartica je odabrana dok je nisko). */
   csGpio: number;
-  /** Card size in MB, 3 to 4000 (FAT16 range). Default 64. */
+  /** Veličina kartice u MB, od 3 do 4000 (raspon FAT16). Zadano 64. */
   sizeMB?: number;
 }
 
@@ -34,10 +34,10 @@ const R1_ADDRESS_ERROR = 0x20;
 const R1_PARAMETER_ERROR = 0x40;
 
 type Mode =
-  | { kind: 'command' } // listening for commands
-  | { kind: 'readMulti'; lba: number } // CMD18: streaming blocks until CMD12
-  | { kind: 'writeWait'; lba: number; multi: boolean } // CMD24/25: waiting for a data token
-  | { kind: 'writeData'; lba: number; multi: boolean; buf: Uint8Array; pos: number }; // receiving data + 2 CRC bytes
+  | { kind: 'command' } // čeka naredbe
+  | { kind: 'readMulti'; lba: number } // CMD18: šalje blokove do CMD12
+  | { kind: 'writeWait'; lba: number; multi: boolean } // CMD24/25: čeka data token
+  | { kind: 'writeData'; lba: number; multi: boolean; buf: Uint8Array; pos: number }; // prima podatke + 2 CRC bajta
 
 function crc7(bytes: ArrayLike<number>, n: number): number {
   let crc = 0;
@@ -48,7 +48,7 @@ function crc7(bytes: ArrayLike<number>, n: number): number {
   return crc;
 }
 
-/** Sparse 512-byte block storage: only blocks that hold non-zero data cost memory. */
+/** Rijetka pohrana blokova od 512 bajtova: memoriju troše samo blokovi koji nisu sve nule. */
 class SparseStore implements BlockStore {
   readonly blocks = new Map<number, Uint8Array>();
   read(lba: number): Uint8Array {
@@ -62,13 +62,13 @@ class SparseStore implements BlockStore {
 }
 
 export class SDCard {
-  /** Number of 512-byte sectors. */
+  /** Broj sektora od 512 bajtova. */
   readonly sectors: number;
-  /** The card's contents, block by block (unwritten blocks read as zeros). */
+  /** Sadržaj kartice, blok po blok (neupisani blokovi čitaju se kao nule). */
   readonly store = new SparseStore();
-  /** Count of data commands served, to see which paths the driver used. */
+  /** Broj posluženih podatkovnih naredbi, da se vidi kojim je putovima driver išao. */
   readonly stats = { cmd17: 0, cmd18: 0, cmd24: 0, cmd25: 0, blocksRead: 0, blocksWritten: 0 };
-  /** Called after every block written by the Pico (e.g. to refresh a file view). */
+  /** Poziva se nakon svakog bloka koji Pico upiše (npr. za osvježavanje prikaza datoteka). */
   onWrite: (lba: number) => void = () => {};
 
   private readonly spi;
@@ -82,7 +82,7 @@ export class SDCard {
   private outPos = 0;
   private cmd: number[] = [];
   private mode: Mode = { kind: 'command' };
-  private idle = true; // SPI idle state until ACMD41 completes initialisation
+  private idle = true; // SPI idle stanje dok ACMD41 ne završi inicijalizaciju
   private appCmd = false;
 
   constructor(
@@ -93,7 +93,7 @@ export class SDCard {
     if (!Number.isInteger(sizeMB) || sizeMB < 3 || sizeMB > 4000) {
       throw new Error(`SD card size must be a whole number of MB from 3 to 4000, not ${sizeMB}`);
     }
-    this.sectors = sizeMB * 2048; // a multiple of 1024 sectors, as CSD v2's C_SIZE needs
+    this.sectors = sizeMB * 2048; // višekratnik od 1024 sektora, kako traži C_SIZE u CSD v2
     formatFat16(this.store, this.sectors);
 
     const cs = board.pin(options.csGpio);
@@ -118,22 +118,25 @@ export class SDCard {
     };
   }
 
-  /** false = slot empty: the card never answers (MISO stays high) and sdcard.SDCard() raises OSError. */
+  /** false = utor prazan: kartica nikad ne odgovara (MISO ostaje visoko), a sdcard.SDCard() baca OSError. */
   get inserted() {
     return this.present;
   }
   set inserted(value: boolean) {
     if (value === this.present) return;
     this.present = value;
-    this.powerOn(); // pulled out or pushed in: either way the card starts from power-up
+    this.powerOn(); // izvađena ili umetnuta: u oba slučaja kartica kreće od uključenja
   }
 
-  /** Every file on the card, with contents ("dir/name" for files in subdirectories). */
+  /** Sve datoteke na kartici, sa sadržajem ("dir/name" za datoteke u poddirektorijima). */
   files(): FatFile[] {
     return listFiles(this.store);
   }
 
-  /** A file's contents as UTF-8 text, or null if there is no such file. Name match ignores case as a fallback. */
+  /**
+   * Sadržaj datoteke kao UTF-8 tekst, ili null ako takve datoteke nema. Ako nema točnog
+   * imena, traži se bez razlikovanja velikih i malih slova.
+   */
   readText(name: string): string | null {
     const files = this.files();
     const file =
@@ -141,27 +144,27 @@ export class SDCard {
     return file ? new TextDecoder().decode(file.data) : null;
   }
 
-  /** Erase the card and format it again (empty FAT16 volume), back to power-up state. */
+  /** Obriši karticu i ponovno je formatiraj (prazan FAT16 volumen); stanje kao nakon uključenja. */
   reset() {
     this.store.blocks.clear();
     formatFat16(this.store, this.sectors);
     this.powerOn();
   }
 
-  /** Disconnect from the board: stop listening to CS and answering on SPI. */
+  /** Odspoji se od pločice: prestani pratiti CS i odgovarati na SPI. */
   detach() {
     this.unlisten();
     this.alarm.cancel();
     const spi = this.spi;
     spi.onTransmit = () => spi.completeTransmit(0);
     if (this.inFlight) {
-      // finish the byte on the wire, or the SPI controller would stay busy forever
+      // dovrši bajt koji je u prijenosu, inače bi SPI kontroler zauvijek ostao zauzet
       this.inFlight = false;
       spi.completeTransmit(0xff);
     }
   }
 
-  // ---------- SPI protocol ----------
+  // ---------- SPI protokol ----------
 
   private powerOn() {
     this.idle = true;
@@ -172,7 +175,7 @@ export class SDCard {
   }
 
   private deselect() {
-    // A half-sent command is lost; a pending write (CMD24 -> data) survives CS toggles.
+    // Napola poslana naredba se gubi; upis koji čeka (CMD24 -> podaci) preživljava promjene CS-a.
     this.cmd = [];
     this.clearOut();
     if (this.mode.kind === 'readMulti') this.mode = { kind: 'command' };
@@ -188,7 +191,7 @@ export class SDCard {
   }
 
   private queueBlock(lba: number) {
-    this.queue(TOKEN_DATA, ...this.store.read(lba), 0xff, 0xff); // CRC16 is not checked by the driver
+    this.queue(TOKEN_DATA, ...this.store.read(lba), 0xff, 0xff); // driver ne provjerava CRC16
     this.stats.blocksRead++;
   }
 
@@ -205,7 +208,7 @@ export class SDCard {
     return this.out[this.outPos++];
   }
 
-  /** One full-duplex byte: returns MISO for this MOSI byte. */
+  /** Jedan full-duplex bajt: vraća MISO za ovaj MOSI bajt. */
   private transfer(mosi: number): number {
     if (!this.present || !this.selected) return 0xff;
     const miso = this.nextOut();
@@ -219,7 +222,7 @@ export class SDCard {
       if (m.pos < SECTOR) m.buf[m.pos] = b;
       m.pos++;
       if (m.pos === SECTOR + 2) {
-        // data and both CRC bytes in: store, answer "data accepted" on the very next byte
+        // stigli su podaci i oba CRC bajta: spremi, odgovori "data accepted" već na sljedećem bajtu
         this.store.write(m.lba, m.buf);
         this.stats.blocksWritten++;
         this.onWrite(m.lba);
@@ -231,23 +234,23 @@ export class SDCard {
     if (m.kind === 'writeWait' && this.cmd.length === 0) {
       if (b === (m.multi ? TOKEN_MULTI_WRITE : TOKEN_DATA)) {
         if (m.lba >= this.sectors) {
-          this.queue(0x0d); // write error data response; stay waiting
+          this.queue(0x0d); // data response "write error"; i dalje čekaj
           return;
         }
         this.mode = { kind: 'writeData', lba: m.lba, multi: m.multi, buf: new Uint8Array(SECTOR), pos: 0 };
         return;
       }
       if (m.multi && b === TOKEN_STOP_TRAN) {
-        this.queue(0xff, 0x00); // one byte, then busy for a byte while "programming"
+        this.queue(0xff, 0x00); // jedan bajt, zatim busy jedan bajt dok traje "programiranje"
         this.mode = { kind: 'command' };
         return;
       }
-      if ((b & 0xc0) !== 0x40) return; // 0xFF filler while waiting for the token
-      // a command instead of data: abandon the write and handle it
+      if ((b & 0xc0) !== 0x40) return; // 0xFF popuna dok se čeka token
+      // naredba umjesto podataka: odustani od upisa i obradi je
       this.mode = { kind: 'command' };
     }
 
-    if (this.cmd.length === 0 && (b & 0xc0) !== 0x40) return; // not a command start bit pattern
+    if (this.cmd.length === 0 && (b & 0xc0) !== 0x40) return; // nije početni uzorak bitova naredbe
     this.cmd.push(b);
     if (this.cmd.length < 6) return;
     const [c0, a3, a2, a1, a0] = this.cmd;
@@ -256,16 +259,16 @@ export class SDCard {
   }
 
   private command(index: number, arg: number) {
-    // Every command ends what the card was sending (CMD12 stops a CMD18 stream).
+    // Svaka naredba prekida ono što je kartica slala (CMD12 zaustavlja CMD18 niz).
     this.clearOut();
     this.mode = { kind: 'command' };
     const r1 = this.idle ? R1_IDLE : 0;
-    const respond = (...bytes: number[]) => this.queue(0xff, ...bytes); // one byte of Ncr, then the response
+    const respond = (...bytes: number[]) => this.queue(0xff, ...bytes); // jedan bajt Ncr, zatim odgovor
 
     if (this.appCmd) {
       this.appCmd = false;
       if (index === 41) {
-        // ACMD41: initialise. This SDHC card needs the host to support high capacity (HCS).
+        // ACMD41: inicijalizacija. Ova SDHC kartica traži da host podržava HCS (high capacity).
         if (arg & 0x40000000) this.idle = false;
         respond(this.idle ? R1_IDLE : 0);
       } else {
@@ -280,14 +283,14 @@ export class SDCard {
         this.powerOn();
         respond(R1_IDLE);
         return;
-      case 8: // SEND_IF_COND: echo voltage range and check pattern
+      case 8: // SEND_IF_COND: vrati raspon napona i check pattern
         respond(r1, 0x00, 0x00, (arg >> 8) & 0x0f, arg & 0xff);
         return;
       case 55: // APP_CMD
         this.appCmd = true;
         respond(r1);
         return;
-      case 58: // READ_OCR: 3.2-3.4 V; bit 31 power-up done, bit 30 CCS (block addressing)
+      case 58: // READ_OCR: 3,2-3,4 V; bit 31 uključenje gotovo, bit 30 CCS (blokovsko adresiranje)
         respond(r1, ready ? 0xc0 : 0x40, 0xff, 0x80, 0x00);
         return;
       case 59: // CRC_ON_OFF
@@ -311,16 +314,16 @@ export class SDCard {
       case 13: // SEND_STATUS (R2)
         respond(0, 0);
         return;
-      case 16: // SET_BLOCKLEN: SDHC blocks are always 512 bytes
+      case 16: // SET_BLOCKLEN: SDHC blokovi uvijek imaju 512 bajtova
         respond(arg === SECTOR ? 0 : R1_PARAMETER_ERROR);
         return;
-      case 17: // READ_SINGLE_BLOCK (arg = LBA, block addressing)
+      case 17: // READ_SINGLE_BLOCK (arg = LBA, blokovsko adresiranje)
         if (arg >= this.sectors) return respond(R1_ADDRESS_ERROR);
         this.stats.cmd17++;
         respond(0);
-        this.queueBlock(arg); // data token right after R1: no wait for the driver
+        this.queueBlock(arg); // data token odmah nakon R1: driver ne čeka
         return;
-      case 18: // READ_MULTIPLE_BLOCK: blocks are queued as the host reads them
+      case 18: // READ_MULTIPLE_BLOCK: blokovi se stavljaju u red kako ih host čita
         if (arg >= this.sectors) return respond(R1_ADDRESS_ERROR);
         this.stats.cmd18++;
         respond(0);
@@ -339,15 +342,15 @@ export class SDCard {
   }
 
   private csd(): number[] {
-    const cSize = this.sectors / 1024 - 1; // capacity = (C_SIZE + 1) * 512 KB
+    const cSize = this.sectors / 1024 - 1; // kapacitet = (C_SIZE + 1) * 512 KB
     const csd = [
-      0x40, // CSD structure 2.0
+      0x40, // CSD struktura 2.0
       0x0e, // TAAC
       0x00, // NSAC
       0x32, // TRAN_SPEED: 25 MHz
       0x5b, // CCC
-      0x59, // CCC, READ_BL_LEN = 9 (512 bytes)
-      0x00, // flags
+      0x59, // CCC, READ_BL_LEN = 9 (512 bajtova)
+      0x00, // zastavice
       (cSize >> 16) & 0x3f,
       (cSize >> 8) & 0xff,
       cSize & 0xff,
@@ -355,7 +358,7 @@ export class SDCard {
       0x80, // SECTOR_SIZE, WP_GRP_SIZE
       0x0a, // R2W_FACTOR, WRITE_BL_LEN = 9
       0x40, // WRITE_BL_LEN, WRITE_BL_PARTIAL = 0
-      0x00, // file format, write protect off
+      0x00, // format datoteka, zaštita od pisanja isključena
       0,
     ];
     csd[15] = (crc7(csd, 15) << 1) | 1;

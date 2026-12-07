@@ -21,7 +21,7 @@ Sustav na Pico W u Wokwiju svakih 10 s mjeri temperaturu DS18B20 senzorom, zapis
 
 Predaje se: poveznica na Wokwi projekt, izvorni kod, shema spajanja, izvještaj (PDF, 3–5 str.) i prezentacija (8–10 slajdova).
 
-**[DODANO]** Isti `main.py` radi i u vlastitom simulatoru (pico-sim) na GitHub Pages. Simulator pokreće pravi MicroPython firmware na emuliranom RP2040 čipu, ima modele svih dijelova i automatske testove, a kod se uređuje zajedno preko gita (vidi Zadatak 9).
+**[DODANO]** Isti `main.py` radi i u vlastitom simulatoru (pico-sim) na GitHub Pages. Simulator pokreće pravi MicroPython firmware na emuliranom mikrokontroleru RP2040, ima modele svih dijelova i automatske testove, a kod se uređuje zajedno preko gita (vidi Zadatak 9).
 
 | # | Zadatak | Vlasnik | Ovisi o |
 | --- | --- | --- | --- |
@@ -265,7 +265,7 @@ U `hladni_lanac.py` su: `NadzorAlarma`, `Sazetak`, `Tipkalo`, `valjano_ocitanje`
 
 Cijeli zadatak je dodan. Plan ga nema.
 
-- **Vlastiti simulator u pregledniku** – rp2040js (Wokwijev emulator RP2040 čipa, otvoren kod) i službeni MicroPython 1.22 za Pico W, kao u Wokwiju. Stranica je na GitHub Pages. *Zašto:* Wokwi nema zajedničko uređivanje ni automatske testove.
+- **Vlastiti simulator u pregledniku** – rp2040js (Wokwijev emulator mikrokontrolera RP2040, otvoren kod) i službeni MicroPython 1.22 za Pico W, kao u Wokwiju. Stranica je na GitHub Pages. *Zašto:* Wokwi nema zajedničko uređivanje ni automatske testove.
 - **Modeli dijelova** – DS18B20 (1-Wire, pretvorba 750 ms, 85 °C nakon uključenja, koraci od 1/16 °C, CRC), microSD (SPI, FAT), DS1307 (I²C, broji simulirano vrijeme, godine 2000–2099). Shema se crta iz istog `diagram.json` formata kao u Wokwiju, a krivo spojen dio se označi. *Zašto:* program se testira protiv ponašanja pravih čipova, uključujući njihove greške.
 - **Ploča „Parts”** – temperatura (klizač ili broj), iskopčavanje senzora, vađenje kartice, pregled i preuzimanje datoteka s kartice, namještanje sata i „skok na 23:58”. *Zašto:* svaki scenarij iz Zadatka 7 izvodi se klikom.
 - **Brzina 1×, 5×, 10×, 20×, Max** – program se ponaša jednako, samo se kraće čeka (alarm na 10× za ~13 s). *Zašto:* test od 2 min i ponoć ne traže stvarno čekanje.

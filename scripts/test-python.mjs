@@ -1,4 +1,4 @@
-// Runs the CPython unit tests in test/python (logic of the MicroPython program).
+// Pokreće jedinične testove u test/python pod CPythonom (logika MicroPython programa).
 import { spawnSync } from 'node:child_process';
 
 const args = ['-m', 'unittest', 'discover', '-s', 'test/python', '-v'];

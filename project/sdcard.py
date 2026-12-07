@@ -1,4 +1,4 @@
-# micropython-lib's sdcard.py with one change, marked "pico-sim change" (MIT license,
+# sdcard.py iz micropython-lib s jednom izmjenom, označenom "pico-sim change" (licenca MIT,
 # https://github.com/micropython/micropython-lib).
 """
 MicroPython driver for SD cards using SPI bus.
@@ -120,8 +120,9 @@ class SDCard:
         # print('sectors', self.sectors)
 
         # CMD16: set block length to 512 bytes
-        # pico-sim change: an SDHC card (cdv == 1) always uses 512-byte blocks, and Wokwi's
-        # simulated card doesn't answer CMD16 at all, so only older cards must accept it.
+        # izmjena za pico-sim (pico-sim change): SDHC kartica (cdv == 1) uvijek koristi blokove od
+        # 512 bajtova, a Wokwijeva simulirana kartica uopće ne odgovara na CMD16, pa ga moraju
+        # prihvatiti samo starije kartice.
         if self.cmd(16, 512) != 0 and self.cdv != 1:
             raise OSError("can't set 512 block size")
 

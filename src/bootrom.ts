@@ -1,5 +1,5 @@
-// RP2040 bootrom binary, built from https://github.com/raspberrypi/pico-bootrom
-// revision: B1 (00a4a19114195e20fb817bdfbca1165e157eef37)
+// Binarna slika RP2040 bootroma, izrađena iz https://github.com/raspberrypi/pico-bootrom
+// revizija: B1 (00a4a19114195e20fb817bdfbca1165e157eef37)
 
 export const bootromB1 = new Uint32Array([
   0x20041f00, 0x000000ef, 0x00000035, 0x00000031, 0x0201754d, 0x00c8007a, 0x0000001d, 0x88022300,

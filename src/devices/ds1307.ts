@@ -1,48 +1,48 @@
-// DS1307 real-time clock on I2C (address 0x68), driven by SIMULATED time.
+// DS1307, sat stvarnog vremena na I2C (adresa 0x68), koji teče po SIMULIRANOM vremenu.
 //
-// Registers (datasheet layout, BCD):
-//   0x00 seconds (bit 7 = CH, clock halt)   0x04 date 1-31
-//   0x01 minutes                            0x05 month 1-12
-//   0x02 hours (bit 6 = 12h mode, bit 5 PM) 0x06 year 00-99 (= 2000-2099)
-//   0x03 day of week 1-7                    0x07 control (stored, no square wave)
-//   0x08-0x3F 56 bytes battery-backed RAM
-// A write sets the register pointer with its first byte and writes the rest from there;
-// a read returns bytes from the pointer. The pointer auto-increments and wraps 0x3F -> 0x00.
-// Time registers written in a transaction take effect when it ends (STOP or repeated
-// START) and restart the seconds count from that instant. Reads see a snapshot taken
-// when the read starts, so a multi-byte read never tears across a second boundary.
+// Registri (raspored iz datasheeta, BCD):
+//   0x00 sekunde (bit 7 = CH, clock halt)   0x04 dan u mjesecu 1-31
+//   0x01 minute                             0x05 mjesec 1-12
+//   0x02 sati (bit 6 = 12h način, bit 5 PM) 0x06 godina 00-99 (= 2000-2099)
+//   0x03 dan u tjednu 1-7                   0x07 kontrolni (sprema se, bez pravokutnog signala)
+//   0x08-0x3F 56 bajtova RAM-a s baterijskim napajanjem
+// Upis prvim bajtom postavlja pokazivač registra, a ostale bajtove upisuje od tog mjesta;
+// čitanje vraća bajtove od pokazivača. Pokazivač se sam povećava i prelazi 0x3F -> 0x00.
+// Registri vremena upisani u transakciji počinju vrijediti kad ona završi (STOP ili
+// ponovljeni START) i od tog trenutka iznova broje sekunde. Čitanja vide snimku uzetu na
+// početku čitanja, pa čitanje više bajtova nikad nije razlomljeno preko granice sekunde.
 //
-// The clock is a JS Date whose UTC fields ARE the RTC fields (no time zones), counted
-// from board.sim.clock.nanos, so fast-forward tests see time pass at simulated speed.
+// Sat je JS Date čija UTC polja JESU polja sata (bez vremenskih zona), a broji se iz
+// board.sim.clock.nanos, pa u testovima s premotavanjem vrijeme teče simuliranom brzinom.
 //
-// Two transports reach the same device code:
-//  * the RP2040 I2C peripheral (RPI2C callbacks): readfrom/writeto/readfrom_mem/...
-//  * a pin-level (bit-banged) target on the SDA/SCL GPIOs. MicroPython's rp2 port sends
-//    zero-length writes - which is what i2c.scan() does - by bit-banging the pins as
-//    plain GPIO, so without this scan() would never see the device.
+// Do istog koda uređaja vode dva puta:
+//  * I2C periferija RP2040 (RPI2C callbackovi): readfrom/writeto/readfrom_mem/...
+//  * uređaj na razini pinova (bit-bang) na SDA/SCL GPIO-ima. MicroPythonov rp2 port
+//    upise duljine nula - a upravo to radi i2c.scan() - šalje bit-bang tehnikom preko
+//    pinova kao običnih GPIO-a, pa bez ovoga scan() nikad ne bi vidio uređaj.
 //
-// Sharing the bus with other devices: implement `I2CTarget` and register it with
-// `i2cBus(board, n, pins).add(target)`. The bus owns the RPI2C callbacks and the pin
-// decoder and routes each transaction by address (unknown addresses are NACKed).
-// Remove a target with `bus.remove(target)`; when the last one goes the bus restores the
-// peripheral's previous callbacks and stops listening to the pins.
+// Dijeljenje sabirnice s drugim uređajima: implementiraj `I2CTarget` i registriraj ga s
+// `i2cBus(board, n, pins).add(target)`. Sabirnica drži RPI2C callbackove i dekoder
+// pinova te svaku transakciju usmjerava po adresi (nepoznate adrese dobivaju NACK).
+// Uređaj se uklanja s `bus.remove(target)`; kad ode zadnji, sabirnica vraća prethodne
+// callbackove periferije i prestaje pratiti pinove.
 
 import { type GPIOPin, GPIOPinState, I2CMode, type RPI2C } from 'rp2040js';
 import type { Board } from '../board.js';
 
-// ---------------------------------------------------------------- generic I2C bus
+// ---------------------------------------------------------------- opća I2C sabirnica
 
-/** One device on an I2C bus. Each method is called once per bus event. */
+/** Jedan uređaj na I2C sabirnici. Svaka metoda poziva se jednom po događaju na sabirnici. */
 export interface I2CTarget {
-  /** 7-bit address. */
+  /** 7-bitna adresa. */
   readonly address: number;
-  /** Address matched (START + address byte). Return true to ACK. */
+  /** Adresa se poklopila (START + adresni bajt). Vrati true za ACK. */
   connect(mode: I2CMode): boolean;
-  /** Master wrote a byte. Return true to ACK. */
+  /** Master je upisao bajt. Vrati true za ACK. */
   write(value: number): boolean;
-  /** Master reads a byte. */
+  /** Master čita bajt. */
   read(): number;
-  /** Transaction ended: STOP, or a repeated START (a new connect() follows). */
+  /** Transakcija je završila: STOP ili ponovljeni START (slijedi novi connect()). */
   end(): void;
 }
 
@@ -50,17 +50,17 @@ const FUNCTION_SIO = 5;
 const R_TX_EMPTY = 1 << 4;
 
 /**
- * Work around an rp2040js quirk: a NACK aborts and empties the TX FIFO but never raises
- * the (level-triggered on real hardware) TX_EMPTY interrupt. pico-sdk waits for TX_EMPTY
- * before it looks at the abort, so every NACK became ETIMEDOUT and left a stale abort flag
- * that failed the NEXT transfer with EIO. With TX_EMPTY raised, a NACK gives EIO
- * like on a real Pico and the next transfer is clean.
+ * Zaobilazi nedostatak u rp2040js: NACK izaziva abort i prazni TX FIFO, ali nikad ne
+ * podiže prekid TX_EMPTY (koji na pravom hardveru ovisi o razini). pico-sdk čeka TX_EMPTY
+ * prije nego pogleda abort, pa je svaki NACK postajao ETIMEDOUT i ostavljao zaostalu
+ * abort zastavicu zbog koje je SLJEDEĆI prijenos padao s EIO. Kad se TX_EMPTY podigne,
+ * NACK daje EIO kao na pravom Picu, a sljedeći prijenos je čist.
  */
 function raiseTxEmpty(p: RPI2C) {
   (p as unknown as { setInterrupts(mask: number): void }).setInterrupts(R_TX_EMPTY);
 }
 
-/** Routes one RP2040 I2C bus (hardware peripheral + bit-banged pins) to its targets. */
+/** Usmjerava jednu I2C sabirnicu RP2040 (hardverska periferija + bit-bang pinovi) uređajima. */
 export class I2CBus {
   private readonly targets = new Set<I2CTarget>();
   private current: I2CTarget | null = null;
@@ -69,7 +69,7 @@ export class I2CBus {
   private readonly sda: GPIOPin;
   private readonly scl: GPIOPin;
 
-  // Pin-level target state
+  // Stanje uređaja na razini pinova
   private sdaLevel = true;
   private sclLevel = true;
   private drivingLow = false;
@@ -115,7 +115,7 @@ export class I2CBus {
     const p = this.peripheral;
     this.saved = { onStart: p.onStart, onConnect: p.onConnect, onWriteByte: p.onWriteByte, onReadByte: p.onReadByte, onStop: p.onStop };
     p.onStart = () => {
-      this.endCurrent(); // repeated START ends the previous transfer
+      this.endCurrent(); // ponovljeni START završava prethodni prijenos
       p.completeStart();
     };
     p.onConnect = (address, mode) => {
@@ -149,9 +149,9 @@ export class I2CBus {
     this.resetPins();
   }
 
-  // ---------- pin-level (bit-banged) target ----------
+  // ---------- uređaj na razini pinova (bit-bang) ----------
 
-  /** Open-drain line with pull-up: low only when the MCU drives it low (or we do, for SDA). */
+  /** Open-drain linija s pull-upom: nisko samo kad je mikrokontroler pogoni nisko (ili mi, za SDA). */
   private lineLevel(pin: GPIOPin) {
     return pin.value !== GPIOPinState.Low && !(pin === this.sda && this.drivingLow);
   }
@@ -164,7 +164,7 @@ export class I2CBus {
   }
 
   private resetPins() {
-    if (this.phase !== 'idle') this.endCurrent(); // a bit-banged transfer cut short
+    if (this.phase !== 'idle') this.endCurrent(); // prekinut bit-bang prijenos
     this.phase = 'idle';
     this.driveSda(false);
     this.sda.setInputValue(true);
@@ -172,7 +172,7 @@ export class I2CBus {
 
   private onPins = () => {
     if (this.sda.functionSelect !== FUNCTION_SIO || this.scl.functionSelect !== FUNCTION_SIO) {
-      // Pins handed back to the I2C peripheral (or elsewhere): forget any bit-bang state.
+      // Pinovi su vraćeni I2C periferiji (ili nekom drugom): zaboravi bit-bang stanje.
       if (this.phase !== 'idle' || this.drivingLow) this.resetPins();
       this.sdaLevel = this.sclLevel = true;
       return;
@@ -183,7 +183,7 @@ export class I2CBus {
     const sclChanged = scl !== this.sclLevel;
     this.sdaLevel = sda;
     this.sclLevel = scl;
-    // What the MCU reads back on SDA (SCL is never stretched: its input stays high).
+    // Ono što mikrokontroler čita natrag na SDA (SCL se nikad ne rasteže: ulaz mu ostaje visoko).
     this.sda.setInputValue(sda);
 
     if (sdaChanged && scl && !sclChanged) {
@@ -198,7 +198,7 @@ export class I2CBus {
   };
 
   private startCondition() {
-    if (this.phase !== 'idle') this.endCurrent(); // repeated START
+    if (this.phase !== 'idle') this.endCurrent(); // ponovljeni START
     this.driveSda(false);
     this.phase = 'addr';
     this.bits = 0;
@@ -248,7 +248,7 @@ export class I2CBus {
         return;
       case 'addrAck':
       case 'rxAck':
-        // End of the ACK clock: release SDA, then send or receive the next byte.
+        // Kraj ACK takta: otpusti SDA, zatim šalji ili primaj sljedeći bajt.
         this.driveSda(false);
         if (!this.acked) {
           this.phase = 'idle';
@@ -275,7 +275,7 @@ export class I2CBus {
         if (this.masterAck) {
           this.loadTx();
         } else {
-          this.phase = 'idle'; // master NACKed: it will send STOP
+          this.phase = 'idle'; // master je poslao NACK: slijedi STOP
         }
         return;
     }
@@ -292,9 +292,9 @@ export class I2CBus {
 const buses = new WeakMap<RPI2C, I2CBus>();
 
 /**
- * The shared router for I2C bus `n` of `board`. Pins are the SDA/SCL GPIOs used for the
- * bit-banged path (default GP8/GP9 for bus 0, the group plan; GP6/GP7 for bus 1).
- * The first caller's pins win.
+ * Zajednički usmjerivač za I2C sabirnicu `n` pločice `board`. Pinovi su SDA/SCL GPIO-i
+ * za bit-bang put (zadano GP8/GP9 za sabirnicu 0, po planu grupe; GP6/GP7 za sabirnicu 1).
+ * Vrijede pinovi prvog pozivatelja.
  */
 export function i2cBus(board: Board, n: 0 | 1, pins?: { sda: number; scl: number }): I2CBus {
   const peripheral = board.mcu.i2c[n];
@@ -313,36 +313,37 @@ const bcd = (n: number) => ((Math.floor(n / 10) << 4) | n % 10) & 0xff;
 const unbcd = (b: number) => (b >> 4) * 10 + (b & 0x0f);
 
 export interface DS1307Options {
-  /** Which RP2040 I2C peripheral the chip is wired to. */
+  /** Na koju je I2C periferiju RP2040 čip spojen. */
   i2c: 0 | 1;
   /**
-   * Initial RTC time: a Date whose UTC fields are the clock fields.
-   * Default: the host's current local time, its local fields copied into UTC fields.
+   * Početno vrijeme sata: Date čija su UTC polja polja sata.
+   * Zadano: trenutno lokalno vrijeme računala, s lokalnim poljima prepisanim u UTC polja.
    */
   start?: Date;
-  /** GPIOs for the bit-banged path (i2c.scan()). Default GP8/GP9 on bus 0, GP6/GP7 on bus 1. */
+  /** GPIO-i za bit-bang put (i2c.scan()). Zadano GP8/GP9 na sabirnici 0, GP6/GP7 na sabirnici 1. */
   pins?: { sda: number; scl: number };
 }
 
 /**
- * DS1307 RTC at address 0x68.
- * Day of week: setTime() and the default start set it ISO-style (Monday = 1 ... Sunday = 7);
- * a program may write any 1-7 value, which then advances by one at each midnight.
- * Power-up state: clock running (CH = 0), control register 0x03, RAM all zero.
+ * DS1307 sat na adresi 0x68.
+ * Dan u tjednu: setTime() i zadani početak postavljaju ga po ISO-u (ponedjeljak = 1 ...
+ * nedjelja = 7); program može upisati bilo koju vrijednost 1-7, koja se zatim u svaku
+ * ponoć poveća za jedan.
+ * Stanje nakon uključenja: sat radi (CH = 0), kontrolni registar 0x03, RAM sav na nuli.
  */
 export class DS1307 implements I2CTarget {
   readonly address = 0x68;
 
   private readonly bus: I2CBus;
-  private epochMs: number; // RTC time (UTC fields) at `baseNs`
+  private epochMs: number; // vrijeme sata (UTC polja) u trenutku `baseNs`
   private baseNs: number;
   private halted = false;
   private mode12 = false;
-  private dowOffset = 0; // weekday = ((dayNumber + dowOffset) mod 7) + 1
+  private dowOffset = 0; // dan u tjednu = ((redni broj dana + dowOffset) mod 7) + 1
   private control = 0x03;
   private readonly ram = new Uint8Array(56);
 
-  // Transaction state
+  // Stanje transakcije
   private pointer = 0;
   private firstWrite = false;
   private snapshot: Uint8Array = new Uint8Array(7);
@@ -364,12 +365,12 @@ export class DS1307 implements I2CTarget {
     this.bus.add(this);
   }
 
-  /** Current RTC time (UTC fields = clock fields), including milliseconds. */
+  /** Trenutno vrijeme sata (UTC polja = polja sata), uključujući milisekunde. */
   now(): Date {
     return new Date(this.nowMs());
   }
 
-  /** Set the clock from the host; it keeps running (or stays halted) from this instant. */
+  /** Postavi sat s računala; od tog trenutka nastavlja raditi (ili ostaje zaustavljen). */
   setTime(date: Date): void {
     const ms = date.getTime();
     if (Number.isNaN(ms)) throw new RangeError('DS1307.setTime: invalid Date');
@@ -381,19 +382,19 @@ export class DS1307 implements I2CTarget {
     this.setWeekday(ms, isoDow);
   }
 
-  /** Disconnect from the bus. */
+  /** Odspoji se sa sabirnice. */
   detach(): void {
     this.bus.remove(this);
   }
 
-  // ---------- time keeping ----------
+  // ---------- mjerenje vremena ----------
 
   private nowMs() {
     if (this.halted) return this.epochMs;
     const ms = this.epochMs + Math.floor((this.board.sim.clock.nanos - this.baseNs) / 1e6);
     const d = new Date(ms);
     if (d.getUTCFullYear() <= 2099) return ms;
-    // The chip's two-digit year wraps 99 -> 00: carry on from 2000, keeping the weekday.
+    // Dvoznamenkasta godina čipa prelazi 99 -> 00: nastavi od 2000. uz isti dan u tjednu.
     const dow = this.weekday(ms);
     d.setUTCFullYear(d.getUTCFullYear() - 100);
     this.epochMs -= ms - d.getTime();
@@ -426,7 +427,7 @@ export class DS1307 implements I2CTarget {
     );
   }
 
-  /** Apply time registers written by the program: count restarts now. */
+  /** Primijeni registre vremena koje je upisao program: brojenje kreće iznova od sada. */
   private commitTime() {
     const r = this.snapshot;
     const hr = r[2];
@@ -438,7 +439,7 @@ export class DS1307 implements I2CTarget {
       this.mode12 = false;
       hour = unbcd(hr & 0x3f);
     }
-    // Out-of-range values (e.g. 31 February) roll over, as Date.UTC does.
+    // Vrijednosti izvan raspona (npr. 31. veljače) prelijevaju se, kao kod Date.UTC.
     const ms = Date.UTC(2000 + unbcd(r[6]), unbcd(r[5] & 0x1f) - 1, unbcd(r[4] & 0x3f), hour, unbcd(r[1] & 0x7f), unbcd(r[0] & 0x7f));
     this.epochMs = ms;
     this.baseNs = this.board.sim.clock.nanos;

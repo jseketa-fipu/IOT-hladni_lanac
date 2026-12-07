@@ -1,6 +1,6 @@
-// End-to-end scenarios, part 4: the daily summary at midnight, and faults
-// (sensor unplugged, no SD card, card pulled out while running).
-// Run alone: node --import tsx --test test/scenario-day-faults.test.ts
+// Cjeloviti scenariji, 4. dio: dnevni sažetak u ponoć i kvarovi
+// (odspojen senzor, bez SD kartice, kartica izvađena u radu).
+// Samostalno pokretanje: node --import tsx --test test/scenario-day-faults.test.ts
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { addSeconds, csvRow, Run, utc } from './scenario-helpers.js';
@@ -17,12 +17,12 @@ function pressButton(run: Run) {
   return run.lines.slice(from).map((l) => l.text).filter((t) => !t.startsWith('[MJERENJE]'));
 }
 
-describe('scenario: daily summary', () => {
-  test('across midnight: exact summary of the day printed and written to sazetak.csv; the new day starts fresh', async () => {
-    // Readings at 23:55:01, :11, ... -> 30 readings on 2026-11-17 (up to 23:59:51).
-    // Readings 1-6 at 5 C, from reading 7 (23:56:01) on 10 C; alarm at reading 20 (23:58:11).
-    // Day: min 5, max 10, average (6*5 + 24*10) / 30 = 9.00, 24 readings out of range
-    // (each counts the 10 s before it) = 240 s, 1 alarm, 0 failed readings.
+describe('scenarij: dnevni sažetak', () => {
+  test('preko ponoći: točan sažetak dana ispisan i zapisan u sazetak.csv; novi dan počinje ispočetka', async () => {
+    // Očitanja u 23:55:01, :11, ... -> 30 očitanja na dan 2026-11-17 (do 23:59:51).
+    // Očitanja 1-6 na 5 C, od očitanja 7 (23:56:01) nadalje 10 C; alarm na očitanju 20 (23:58:11).
+    // Dan: min 5, max 10, prosjek (6*5 + 24*10) / 30 = 9.00, 24 očitanja izvan raspona
+    // (svako broji 10 s prije sebe) = 240 s, 1 alarm, 0 neuspjelih očitanja.
     const run = await Run.boot({ temperatures: { temp1: 5 }, rtcTime: utc(2026, 11, 17, 23, 55, 0) });
     run.waitMeasurements(6);
     run.system.setTemperature('temp1', 10);
@@ -42,13 +42,13 @@ describe('scenario: daily summary', () => {
     assert.deepEqual(daily.map((l) => l.text), [
       '[DNEVNI SAZETAK] 2026-11-17: mjerenja 30, min 5.00 C, max 10.00 C, prosjek 9.00 C, izvan raspona 4 min 0 s, alarma 1, neuspjelih 0',
     ]);
-    // printed when the first reading of the new day is taken, before its row
+    // ispisuje se pri prvom očitanju novog dana, prije njegova retka
     const idx = run.lines.findIndex((l) => l.text.startsWith('[DNEVNI SAZETAK]'));
     assert.match(run.lines[idx + 1].text, /^\[MJERENJE\] 2026-11-18 00:00:01 \| 10\.00 C \| ALARM$/);
     assert.equal(run.card('sazetak.csv'), `${SUMMARY_HEADER}\n2026-11-17,30,5.00,10.00,9.00,240,1,0\n`);
     assert.equal(run.card('hladnjaca.csv'), [HEADER, ...ms.map(csvRow)].join('\n') + '\n');
 
-    // The new day: 3 readings so far, all 10 C in the ongoing alarm (it is not counted again).
+    // Novi dan: zasad 3 očitanja, sva na 10 C dok alarm još traje (ne broji se ponovno).
     const lines = pressButton(run);
     assert.deepEqual(lines.slice(0, 3), [
       '[TIPKALO] pritisak',
@@ -60,12 +60,12 @@ describe('scenario: daily summary', () => {
   });
 });
 
-describe('scenario: faults', () => {
-  test('sensor unplugged mid-run: greska rows every 10 s, one error line, no alarm; plugged back in -> readings resume', async () => {
+describe('scenarij: kvarovi', () => {
+  test('senzor odspojen u radu: retci greska svakih 10 s, jedna poruka o grešci, bez alarma; spojen -> opet očitava', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 } });
     run.waitMeasurements(2);
     run.system.setSensorConnected('temp1', false);
-    run.waitMeasurements(5); // readings 3-5 fail
+    run.waitMeasurements(5); // očitanja 3-5 ne uspijevaju
     run.system.setTemperature('temp1', 6);
     run.system.setSensorConnected('temp1', true);
     run.waitMeasurements(7);
@@ -93,15 +93,15 @@ describe('scenario: faults', () => {
     run.noTraceback();
   });
 
-  test('power glitch during a conversion: the 85 C power-on value is rejected, never logged', async () => {
+  test('kratki pad napajanja tijekom pretvorbe: 85 C nakon uključenja odbacuje se, ne zapisuje', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 } });
     run.waitMeasurements(2);
-    // The next conversion starts ~750 ms before the next reading, i.e. ~9.25 s after this one.
+    // Sljedeća pretvorba počinje ~750 ms prije sljedećeg očitanja, tj. ~9.25 s nakon ovoga.
     const lastRead = run.find('[MJERENJE]').at(-1)!.ms;
-    run.board.runFor(lastRead + 9_250 + 200 - run.board.simMs); // now inside that conversion
-    run.system.setSensorConnected('temp1', false); // a few ms without power...
+    run.board.runFor(lastRead + 9_250 + 200 - run.board.simMs); // sada smo usred te pretvorbe
+    run.system.setSensorConnected('temp1', false); // nekoliko ms bez napajanja...
     run.board.runFor(5);
-    run.system.setSensorConnected('temp1', true); // ...restarts the chip: scratchpad = 85.0 C
+    run.system.setSensorConnected('temp1', true); // ...ponovno pokreće senzor: scratchpad = 85.0 C
     run.waitMeasurements(4);
 
     const ms = run.measurements();
@@ -115,9 +115,9 @@ describe('scenario: faults', () => {
     run.noTraceback();
   });
 
-  test('no SD card at boot: clear message, monitoring and alarm still work', async () => {
+  test('bez SD kartice pri pokretanju: jasna poruka, nadzor i alarm i dalje rade', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 } });
-    run.system.setCardInserted('sd1', false); // before the program runs
+    run.system.setCardInserted('sd1', false); // prije pokretanja programa
     run.waitStarted();
     const sd = run.find('[SD]');
     assert.equal(sd.length, 1);
@@ -142,12 +142,12 @@ describe('scenario: faults', () => {
     run.noTraceback();
   });
 
-  test('SD card pulled out mid-run and put back: one error message, logging resumes', async () => {
+  test('SD kartica izvađena u radu pa vraćena: jedna poruka o grešci, zapis se nastavlja', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 } });
     run.waitMeasurements(2);
     const before = run.measurements();
     run.system.setCardInserted('sd1', false);
-    run.waitMeasurements(5); // reading 3 fails to write; 4 and 5 are taken while the card is out
+    run.waitMeasurements(5); // zapis očitanja 3 ne uspijeva; 4 i 5 mjere se dok kartice nema
 
     const errors = run.find('[SD] greska');
     assert.equal(errors.length, 1, 'the error is printed once, not every 10 s');
@@ -157,7 +157,7 @@ describe('scenario: faults', () => {
     run.system.setCardInserted('sd1', true);
     run.waitMeasurements(7);
     const ms = run.measurements();
-    // The card is found again at the next measurement and that reading is written.
+    // Kartica se ponovno pronalazi pri sljedećem mjerenju i to se očitanje zapisuje.
     const mounts = run.find('[SD] kartica montirana');
     assert.equal(mounts.length, 2, 'mounted at start and again after reinsertion');
     assert.deepEqual(run.find('[SD] /sd/hladnjaca.csv postoji').map((l) => l.text), ['[SD] /sd/hladnjaca.csv postoji, 2 redaka mjerenja']);
@@ -166,7 +166,7 @@ describe('scenario: faults', () => {
     run.noTraceback();
   });
 
-  test('sensor plugged in only after power-on: its first reading is already valid (not 85 C)', async () => {
+  test('senzor spojen tek nakon uključenja: već je prvo očitanje ispravno (nije 85 C)', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 } });
     run.system.setSensorConnected('temp1', false);
     run.waitMeasurements(2);
@@ -178,11 +178,11 @@ describe('scenario: faults', () => {
     run.noTraceback();
   });
 
-  test('clock set back across midnight: each date gets one summary row, with a warning', async () => {
+  test('sat vraćen unatrag preko ponoći: svaki datum dobiva jedan redak sažetka, uz upozorenje', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 }, rtcTime: new Date(Date.UTC(2026, 10, 17, 23, 59, 30)) });
-    run.waitMeasurements(4); // 23:59:31, :41, :51, then 00:00:01 closes the 17th
-    run.system.setRtcTime('rtc1', new Date(Date.UTC(2026, 10, 17, 23, 58, 0))); // e.g. "Jump to 23:58" pressed again
-    run.waitMeasurements(4 + 14); // runs past midnight a second time
+    run.waitMeasurements(4); // 23:59:31, :41, :51, zatim 00:00:01 zaključuje 17.
+    run.system.setRtcTime('rtc1', new Date(Date.UTC(2026, 10, 17, 23, 58, 0))); // npr. opet pritisnuto "Jump to 23:58"
+    run.waitMeasurements(4 + 14); // drugi put prelazi ponoć
 
     assert.deepEqual(run.find('[DNEVNI SAZETAK]').map((l) => l.text.slice(0, 28)), ['[DNEVNI SAZETAK] 2026-11-17:']);
     assert.deepEqual(run.find('[RTC] sat je vracen').map((l) => l.text), [
@@ -193,7 +193,7 @@ describe('scenario: faults', () => {
     run.noTraceback();
   });
 
-  test('SD card inserted only after power-on: logging starts from the next measurement', async () => {
+  test('SD kartica umetnuta tek nakon uključenja: zapis počinje od sljedećeg mjerenja', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 } });
     run.system.setCardInserted('sd1', false);
     run.waitMeasurements(2);

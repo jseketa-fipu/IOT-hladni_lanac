@@ -1,6 +1,6 @@
-// npm run sim (scripts/sim.ts) run as a child process, the way a person runs it:
-// exit codes, the live timestamped output, the summary and the checks.
-// Run alone: node --import tsx --test test/sim-cli.test.ts
+// npm run sim (scripts/sim.ts) pokrenut kao podproces, onako kako ga pokreće čovjek:
+// izlazni kodovi, ispis uživo s vremenskim oznakama, sažetak i provjere.
+// Samostalno pokretanje: node --import tsx --test test/sim-cli.test.ts
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ function sim(...args: string[]) {
 }
 
 describe('npm run sim', () => {
-  test('scenario file: alarm after 2 min, button summary, checks pass, SD dump', () => {
+  test('datoteka scenarija: alarm nakon 2 min, sažetak na tipkalo, provjere prolaze, kopija SD kartice', () => {
     const dir = mkdtempSync(join(tmpdir(), 'pico-sim-cli-'));
     try {
       const scenario = join(dir, 'alarm.json');
@@ -28,17 +28,17 @@ describe('npm run sim', () => {
         for: '2m50s',
         timeline: [{ at: '10s', do: 'temp=10' }, { at: '2m40s', do: ['press'] }],
         expect: ['[ALARM] temperatura 10.00 C', '[SAZETAK]'],
-        expectLed: { led1: 'off' }, // the press acknowledges the alarm
+        expectLed: { led1: 'off' }, // pritisak potvrđuje alarm
       }));
       const { code, out, err } = sim(scenario, '--sd-dump', join(dir, 'card'));
       assert.equal(code, 0, `exit code, stdout:\n${out}\nstderr:\n${err}`);
       assert.doesNotMatch(out, /\x1b\[/, 'no colours when stdout is not a TTY');
-      // Live output: each line starts with the simulated time; actions are logged.
+      // Ispis uživo: svaki redak počinje simuliranim vremenom; akcije se također ispisuju.
       assert.match(out, /^00:00:01\.\d{3} {2}\[MJERENJE\] 2026-11-17 10:00:01 \| 5\.00 C \| U_RASPONU$/m);
       assert.match(out, /^00:00:10\.000 {2}>> temp=10$/m);
       assert.match(out, /^00:02:\d\d\.\d{3} {2}\[ALARM\] temperatura 10\.00 C/m);
       assert.match(out, /^00:02:40\.000 {2}>> press$/m);
-      // Summary.
+      // Sažetak.
       assert.match(out, /simulated 2 min 50 s in /);
       assert.match(out, /LEDs: led1 off/);
       assert.match(out, /alarm messages \(1\):\n {2}\[ALARM\] temperatura 10\.00 C/);
@@ -52,7 +52,7 @@ describe('npm run sim', () => {
     }
   });
 
-  test('failed checks exit 1 and say what was missing', () => {
+  test('neuspjele provjere završavaju kodom 1 i kažu što je nedostajalo', () => {
     const { code, out } = sim('--sd', 'out', '--for', '5s', '--quiet', '--expect', 'kartica montirana', '--expect-led', 'led1=on');
     assert.equal(code, 1, out);
     assert.doesNotMatch(out, /\[START\]/, '--quiet prints only the summary');
@@ -60,7 +60,7 @@ describe('npm run sim', () => {
     assert.match(out, /FAIL\n {2}expected "kartica montirana" in the output, it was never printed\n {2}expected led1 on, it is off/);
   });
 
-  test('--until stops early; a missing --until text fails', () => {
+  test('--until zaustavlja ranije; ako se tekst za --until ne ispiše, provjera ne prolazi', () => {
     const hit = sim('--quiet', '--temp', '-3', '--until', '| -3.00 C', '--for', '1m');
     assert.equal(hit.code, 0, hit.out);
     assert.match(hit.out, /simulated 1\.\d s in .*, stopped at "\| -3\.00 C"/);
@@ -69,7 +69,7 @@ describe('npm run sim', () => {
     assert.match(miss.out, /--until "nikad" was not printed within 3\.0 s/);
   });
 
-  test('command-line mistakes exit 2 with a short usage, before booting', () => {
+  test('pogreške u naredbenom retku završavaju kodom 2 uz kratke upute, prije pokretanja simulacije', () => {
     for (const [args, message] of [
       [['--bogus'], 'unknown option --bogus'],
       [['--at', '30s', 'jump'], 'unknown action "jump"'],

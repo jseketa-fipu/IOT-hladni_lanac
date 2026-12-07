@@ -1,6 +1,6 @@
-// Dallas/Maxim 1-Wire CRC8 (polynomial x^8 + x^5 + x^4 + 1, i.e. 0x31, processed
-// LSB first, so the reflected constant 0x8C is used). The same CRC that
-// MicroPython's onewire.crc8() computes; a buffer that ends with its own CRC gives 0.
+// Dallas/Maxim 1-Wire CRC8 (polinom x^8 + x^5 + x^4 + 1, tj. 0x31, obrađuje se od
+// LSB-a, pa se koristi zrcaljena konstanta 0x8C). Isti CRC koji računa
+// MicroPythonov onewire.crc8(); međuspremnik koji završava vlastitim CRC-om daje 0.
 export function crc8(data: ArrayLike<number>, length = data.length): number {
   let crc = 0;
   for (let i = 0; i < length; i++) {

@@ -1,8 +1,9 @@
-// Smoke test of the real page in headless Chrome, with the full cold-chain circuit:
-// Run, set the DS18B20 with its slider, see a measurement at that temperature, press the
-// button and see the summary, open the CSV from the SD card panel. Fails on any page error.
-// Usage: node test/browser.mjs [url]   (start `npm run dev` first)
-// Env: CHROME (path to the browser), BROWSER (chrome or firefox), SHOT (screenshot path, default: system temp dir).
+// Brza provjera prave stranice u Chromeu bez prozora, s cijelim sklopom hladnog lanca:
+// Run, postavi DS18B20 njegovim klizačem, vidi mjerenje na toj temperaturi, pritisni
+// tipkalo i vidi sažetak, otvori CSV iz panela SD kartice. Ne prolazi uz bilo koju grešku na stranici.
+// Korištenje: node test/browser.mjs [url]   (prvo pokreni `npm run dev`)
+// Varijable okoline: CHROME (putanja do preglednika), BROWSER (chrome ili firefox),
+// SHOT (putanja snimke zaslona, zadano: privremena mapa sustava).
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
@@ -10,9 +11,9 @@ import puppeteer from 'puppeteer-core';
 const url = process.argv[2] ?? 'http://localhost:8080/';
 const chrome = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const shot = process.env.SHOT ?? join(tmpdir(), 'pico-sim-browser.png');
-const TEMP = 6.5; // on the DS18B20's 1/16 C grid, so it prints exactly "6.50 C"
+const TEMP = 6.5; // na koraku DS18B20 od 1/16 C, pa se ispisuje točno "6.50 C"
 
-// BROWSER=firefox CHROME=/usr/bin/firefox runs the same check in Firefox.
+// BROWSER=firefox CHROME=/usr/bin/firefox pokreće istu provjeru u Firefoxu.
 const browser = await puppeteer.launch({ browser: process.env.BROWSER ?? 'chrome', executablePath: chrome, headless: true });
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 800 });
@@ -37,7 +38,7 @@ const step = async (name, fn) => {
 let ok = false;
 try {
   await page.goto(url, { waitUntil: 'load' });
-  await step('parts panel lists the DS18B20, DS1307 and SD card', async () => {
+  await step('panel dijelova prikazuje DS18B20, DS1307 i SD karticu', async () => {
     await page.waitForSelector('input[type=range][data-sensor="temp1"]', { timeout: 10000 });
     await page.waitForSelector('input[type=checkbox][data-card="sd1"]');
     await page.waitForSelector('.rtc-time');
@@ -46,13 +47,13 @@ try {
     }
   });
 
-  await step('Run boots the program', async () => {
+  await step('Run pokreće program', async () => {
     await page.click('#run');
     await waitSerial('[START] tipkalo', 30000);
     await waitSerial('[MJERENJE]', 15000);
   });
 
-  await step(`slider to ${TEMP} C -> measurement line with ${TEMP.toFixed(2)} C`, async () => {
+  await step(`klizač na ${TEMP} C -> redak mjerenja s ${TEMP.toFixed(2)} C`, async () => {
     await page.$eval(
       'input[type=range][data-sensor="temp1"]',
       (el, v) => {
@@ -66,9 +67,9 @@ try {
     await waitSerial(`| ${TEMP.toFixed(2)} C | U_RASPONU`, 15000);
   });
 
-  await step('button press -> summary and CSV tail', async () => {
+  await step('pritisak tipkala -> sažetak i zadnji retci CSV-a', async () => {
     const box = await (await page.$('wokwi-pushbutton')).boundingBox();
-    // The cap sits in the middle of the part; hold longer than the 200 ms debounce.
+    // Kapica tipkala je u sredini dijela; drži dulje od 200 ms koliko traje filtriranje istitravanja.
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
     await page.mouse.down();
     await new Promise((r) => setTimeout(r, 400));
@@ -80,11 +81,11 @@ try {
     if (!new RegExp(`\\[SAZETAK\\] .*max ${TEMP.toFixed(2)} C`).test(out)) throw new Error('summary does not show the new maximum');
   });
 
-  await step('LED stays off while in range', async () => {
+  await step('LED ostaje ugašena dok je temperatura u rasponu', async () => {
     if (await page.$eval('wokwi-led', (el) => !!el.value)) throw new Error('LED is lit');
   });
 
-  await step('SD panel lists hladnjaca.csv and "view" shows it', async () => {
+  await step('panel SD kartice prikazuje hladnjaca.csv, a "view" ga otvara', async () => {
     await page.waitForFunction(() => document.querySelector('.file-list').textContent.includes('hladnjaca.csv'), { timeout: 5000 });
     const row = await page.$$eval('.file', (rows) => rows.findIndex((r) => r.textContent.includes('hladnjaca.csv')));
     const viewButtons = await page.$$('.file .file-actions button:first-child');
@@ -97,10 +98,10 @@ try {
     await page.keyboard.press('Escape');
   });
 
-  await step('Ctrl+Enter twice at once -> one program running, and Stop silences it', async () => {
-    // Both run() calls overlap (the second lands while the first awaits Board.create).
-    // A leftover first board would print a second banner, find no parts ("nije dostupna")
-    // and keep printing after Stop.
+  await step('Ctrl+Enter dvaput odjednom -> radi samo jedan program, a Stop ga utišava', async () => {
+    // Dva se poziva run() preklapaju (drugi stiže dok prvi čeka Board.create).
+    // Zaostala prva pločica ispisala bi druge početne poruke, ne bi našla dijelove
+    // ("nije dostupna") i nastavila bi ispisivati nakon Stop.
     await page.evaluate(() => {
       const editor = document.querySelector('#editor');
       for (let i = 0; i < 2; i++) editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }));
@@ -113,12 +114,12 @@ try {
     if (/nije dostupna|nije pronaden/.test(text)) throw new Error('a second board without parts is running');
     await page.click('#stop');
     const stopped = (await serial()).length;
-    await new Promise((r) => setTimeout(r, 11000)); // longer than one 10 s measurement interval
+    await new Promise((r) => setTimeout(r, 11000)); // dulje od jednog razmaka mjerenja od 10 s
     const later = (await serial()).length;
     if (later !== stopped) throw new Error(`serial output grew after Stop (${stopped} -> ${later} chars)`);
   });
 
-  await step('8.04 C typed -> badge shows what the sensor reports (8.06 C) and the panel explains it', async () => {
+  await step('upisano 8.04 C -> oznaka pokazuje što senzor javlja (8.06 C), panel to objašnjava', async () => {
     await page.$eval('input[type=number][data-sensor="temp1"]', (el) => {
       el.value = '8.04';
       el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -134,7 +135,7 @@ try {
     }
   });
 
-  await step('speed 10x, 10 C -> alarm after 2 min 10 s simulated, LED lit, within 40 s real time', async () => {
+  await step('brzina 10x, 10 C -> alarm i LED nakon simuliranih 2 min 10 s, unutar stvarnih 40 s', async () => {
     await page.select('#speed', '10');
     await page.$eval('input[type=range][data-sensor="temp1"]', (el) => {
       el.value = '10';

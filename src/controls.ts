@@ -1,10 +1,10 @@
-// The "Parts" panel next to the circuit: one card per simulated part, generated from the
-// parts in diagram.json, to set what the sensors see and look at what the program wrote.
-//   DS18B20  temperature slider (-20..40 C) + number box (-55..125 C), "connected"
-//   microSD  "inserted", erase, live file list with view / download
-//   DS1307   current RTC date/time, set it, jump to 23:58:00 (daily summary at midnight)
-// Everything goes through CircuitSystem's settings, so it works before Run (initial
-// conditions) and while running. Wiring warnings are listed at the top.
+// Panel "Parts" pokraj sklopa: po jedna kartica za svaki simulirani dio, generirana iz
+// dijelova u diagram.json; u njoj se namješta što senzori vide i gleda što je program zapisao.
+//   DS18B20  klizač temperature (-20..40 C) + polje za broj (-55..125 C), "connected"
+//   microSD  "inserted", brisanje, živi popis datoteka s pregledom / preuzimanjem
+//   DS1307   trenutni datum/vrijeme sata, postavljanje, skok na 23:58:00 (dnevni sažetak u ponoć)
+// Sve ide kroz postavke CircuitSystema, pa radi i prije Run (početni uvjeti) i tijekom
+// rada. Upozorenja o spajanju navedena su na vrhu.
 
 import type { FatFile } from './devices/fat.js';
 import { reportedTemperature } from './devices/ds18b20.js';
@@ -20,15 +20,15 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEle
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
-/** "2026-11-17 23:58:00" from a Date whose UTC fields are the clock fields. */
+/** "2026-11-17 23:58:00" iz Datea čija su UTC polja zapravo polja sata. */
 const rtcText = (d: Date) =>
   `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
-/** 4.5 -> '4.5', 8.05 -> '8.05', 8.0625 -> '8.06': the user's number, without float noise. */
+/** 4.5 -> '4.5', 8.05 -> '8.05', 8.0625 -> '8.06': korisnikov broj, bez šuma pomičnog zareza. */
 const trimmed = (t: number) => String(Number(t.toFixed(2)));
 
 const sizeText = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`);
 
-/** Shows one file of an SD card in a dialog and keeps it current while the program writes. */
+/** Prikazuje jednu datoteku sa SD kartice u dijalogu i osvježava je dok program piše. */
 export class FileViewer {
   private current: { system: CircuitSystem; card: string; name: string } | null = null;
 
@@ -52,7 +52,7 @@ export class FileViewer {
     if (!this.dialog.open) this.dialog.showModal();
   }
 
-  /** Re-read the open file (after the card changed); stays scrolled to the end if it was there. */
+  /** Ponovno čita otvorenu datoteku (nakon promjene kartice); ostaje na kraju ako je ondje bila. */
   refresh(toEnd = false) {
     const file = this.file();
     if (!this.current) return;
@@ -81,7 +81,7 @@ function downloadFile(file: FatFile) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** The card's files, or null while the FAT is half written (try again on the next refresh). */
+/** Datoteke na kartici, ili null dok je FAT napola zapisan (ponovi pri sljedećem osvježavanju). */
 function safeFiles(system: CircuitSystem, card: string): FatFile[] | null {
   try {
     return system.cardFiles(card);
@@ -111,7 +111,7 @@ export class Controls {
       }
       if (c.kind === 'settings') this.sync.forEach((s) => s());
     });
-    // The card writes block by block: refresh the file lists at most twice a second.
+    // Kartica se zapisuje blok po blok: popise datoteka osvježavaj najviše dvaput u sekundi.
     this.timers.push(
       window.setInterval(() => {
         for (const id of this.dirtyCards) {
@@ -176,7 +176,7 @@ export class Controls {
       if (document.activeElement !== number) number.value = trimmed(t);
       if (document.activeElement !== slider) slider.value = String(t);
       connected.checked = s.sensorConnected(id);
-      // The chip measures in 1/16 C steps: say so when that changes the number (8.04 -> 8.06).
+      // Senzor mjeri u koracima od 1/16 C: napomeni to kad se time broj mijenja (8.04 -> 8.06).
       const r = reportedTemperature(t);
       reports.textContent = r.toFixed(2) === t.toFixed(2) ? '' : `sensor reports ${r.toFixed(2)} °C (it measures in 1/16 °C steps)`;
     };
@@ -218,7 +218,7 @@ export class Controls {
       tick();
     };
     set.onclick = () => {
-      // datetime-local gives "2026-11-17T23:58" or "...:00": read it as clock fields (UTC).
+      // datetime-local daje "2026-11-17T23:58" ili "...:00": čitaj to kao polja sata (UTC).
       const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?/.exec(input.value);
       if (!m) {
         error.textContent = 'Pick a date and time first';
@@ -265,7 +265,8 @@ export class Controls {
     this.sync.push(() => (inserted.checked = s.cardInserted(id)));
     inserted.checked = s.cardInserted(id);
 
-    // "Updated": when this page saw the file change (RTC time if a clock runs, else simulated time).
+    // "Updated": kad je stranica vidjela promjenu datoteke (vrijeme sata ako sat radi, inače
+    // simulirano vrijeme).
     const seen = new Map<string, { sig: string; at: string }>();
     const stamp = () => {
       const rtc = s.rtcs.values().next().value;
@@ -305,7 +306,7 @@ export class Controls {
   }
 }
 
-/** Cheap content fingerprint to notice changed files. */
+/** Jeftin otisak sadržaja za uočavanje promijenjenih datoteka. */
 function checksum(data: Uint8Array) {
   let a = 1;
   let b = 0;

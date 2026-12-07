@@ -1,8 +1,8 @@
-// Boots the real project (project/*.py + the parts of project/diagram.json) in Node at
-// real-time speed, prints the serial output for N seconds and checks the program runs:
-// startup message, at least one measurement with a temperature, real-time pacing, and
-// that serial input still reaches the REPL afterwards.
-// Usage: npx tsx test/headless.ts [--firmware RPI_PICO_W-20231227-v1.22.0.uf2] [--seconds 12] [--temp 5.5]
+// Pokreće stvarni projekt (project/*.py + dijelovi iz project/diagram.json) u Nodeu
+// brzinom stvarnog vremena, N sekundi ispisuje serijski izlaz i provjerava da program radi:
+// poruka pri pokretanju, barem jedno mjerenje s temperaturom, tempo stvarnog vremena te
+// da serijski unos nakon toga i dalje stiže do REPL-a.
+// Upotreba: npx tsx test/headless.ts [--firmware RPI_PICO_W-20231227-v1.22.0.uf2] [--seconds 12] [--temp 5.5]
 import { bootSystem } from './helpers.js';
 
 const arg = (name: string, fallback: string) => {
@@ -33,7 +33,7 @@ console.log(`\n[boot took ${((performance.now() - t0) / 1000).toFixed(1)} s]`);
 
 setTimeout(async () => {
   const out = board.output;
-  // Serial input still reaches MicroPython: interrupt main.py and use the REPL.
+  // Serijski unos i dalje stiže do MicroPythona: prekini main.py i koristi REPL.
   const answer = board.waitFor('42', 5000);
   board.send('\x03');
   await board.waitFor('>>> ', 5000).catch(() => fail('no REPL prompt after Ctrl+C'));

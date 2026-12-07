@@ -1,8 +1,8 @@
-// `npm run test:watch`: reruns tests whenever you save a file.
-//   test/*.test.ts changed   -> only that test file
-//   test/python or project/*.py changed -> Python logic tests, then simulation tests
-//   src/ or project/diagram.json changed -> simulation tests
-// Press Enter to rerun everything, Ctrl+C to quit.
+// `npm run test:watch`: ponovno pokreće testove kad god spremiš datoteku.
+//   promjena u test/*.test.ts   -> samo ta testna datoteka
+//   promjena u test/python ili project/*.py -> Python testovi logike, zatim testovi simulacije
+//   promjena u src/ ili project/diagram.json -> testovi simulacije
+// Enter ponovno pokreće sve, Ctrl+C prekida.
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 
@@ -14,7 +14,7 @@ let timer = null;
 function steps(changed) {
   const testFile = [...changed].find((f) => /^test[\\/][^\\/]+\.test\.ts$/.test(f));
   if (changed.size === 1 && testFile) return [['node', [...SIM, testFile]]];
-  // Nothing named (start-up, Enter) = everything: Python logic tests too.
+  // Ništa nije navedeno (pokretanje, Enter) = sve: i Python testovi logike.
   const py = changed.size === 0 || [...changed].some((f) => f.endsWith('.py'));
   const all = ['node', [...SIM, 'test/**/*.test.ts']];
   return py ? [['node', ['scripts/test-python.mjs']], all] : [all];
@@ -33,7 +33,7 @@ function run(changed) {
   const next = (ok) => {
     const step = queue.shift();
     if (pending) {
-      // A newer change arrived while running: start over with it.
+      // Tijekom izvođenja stigla je novija promjena: kreni ispočetka s njom.
       running = null;
       const again = pending;
       pending = null;
@@ -56,7 +56,8 @@ function run(changed) {
 let changed = new Set();
 const onChange = (dir) => (_event, file) => {
   const name = String(file ?? '');
-  // Only real source files: skip folders, editor temp/backup files, caches and probes.
+  // Samo prave izvorne datoteke: preskače mape, privremene i sigurnosne datoteke uređivača,
+  // predmemorije i probne datoteke.
   if (!/\.(ts|mjs|py|json)$/.test(name) || /__pycache__|_probe|\.tmp|~$/.test(name)) return;
   changed.add(`${dir}/${String(file).replace(/\\/g, '/')}`);
   clearTimeout(timer);

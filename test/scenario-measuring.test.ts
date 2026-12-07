@@ -1,19 +1,19 @@
-// End-to-end scenarios, part 1: measuring and logging without alarms.
-// The real program (project/*.py) on the full circuit of project/diagram.json, fast-forwarded.
-// Run alone: node --import tsx --test test/scenario-measuring.test.ts
+// Cjeloviti scenariji, 1. dio: mjerenje i zapis bez alarma.
+// Pravi program (project/*.py) na cijelom sklopu iz project/diagram.json, ubrzano.
+// Samostalno pokretanje: node --import tsx --test test/scenario-measuring.test.ts
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { addSeconds, csvRow, Run, withoutPart } from './scenario-helpers.js';
 
 const HEADER = 'datum_vrijeme,temperatura_c,stanje';
 
-describe('scenario: measuring and logging', () => {
-  test('normal operation at 5.0 C: banner, first reading at once, then every 10 s, CSV rows, LED off', async () => {
+describe('scenarij: mjerenje i zapis', () => {
+  test('rad na 5.0 C: početne poruke, prvo očitanje odmah pa svakih 10 s, retci CSV-a, LED ugašena', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 } });
     run.waitStarted();
     run.waitMeasurements(1);
     const first = run.measurements()[0];
-    // Run to 60.5 s after the first reading: readings at 0, 10, ..., 60 s -> exactly 7.
+    // Izvodi do 60.5 s nakon prvog očitanja: očitanja na 0, 10, ..., 60 s -> točno 7.
     run.board.runFor(first.ms + 60_500 - run.board.simMs);
 
     const texts = run.lines.map((l) => l.text);
@@ -27,7 +27,7 @@ describe('scenario: measuring and logging', () => {
       '[START] tipkalo (GP14): sazetak i zadnji retci CSV-a, tijekom alarma i potvrda alarma',
     ]);
 
-    // First reading right after start-up: one conversion (750 ms) later, not after 10 s.
+    // Prvo očitanje odmah nakon pokretanja: jednu pretvorbu (750 ms) kasnije, a ne nakon 10 s.
     const ready = run.find('[START] tipkalo')[0].ms;
     assert.ok(first.ms - ready < 1000, `first reading ${first.ms - ready} ms after start-up`);
     assert.ok(first.time >= '2026-11-17 10:00:00' && first.time <= '2026-11-17 10:00:02', first.time);
@@ -44,7 +44,7 @@ describe('scenario: measuring and logging', () => {
       }
     });
 
-    // The CSV: header once, then one row per reading with the same time, 5.00, U_RASPONU.
+    // CSV: zaglavlje jednom, zatim po jedan redak za svako očitanje s istim vremenom, 5.00, U_RASPONU.
     assert.equal(run.card('hladnjaca.csv'), [HEADER, ...ms.map(csvRow)].join('\n') + '\n');
     assert.equal(run.card('sazetak.csv'), null, 'no daily summary on the first day');
 
@@ -53,9 +53,9 @@ describe('scenario: measuring and logging', () => {
     run.noTraceback();
   });
 
-  test('power-on value: the 85.0 C in a fresh DS18B20 scratchpad is never read or logged', async () => {
-    // The model starts with 85.0 C in its scratchpad, like the real chip. The program must
-    // start a conversion and wait for it before the first read, so the first row is 5.00.
+  test('vrijednost nakon uključenja: 85.0 C iz scratchpada DS18B20 ne čita se i ne zapisuje', async () => {
+    // Model počinje s 85.0 C u scratchpadu, kao i pravi senzor. Program mora pokrenuti
+    // pretvorbu i pričekati je prije prvog čitanja, pa je prvi redak 5.00.
     const run = await Run.boot({ temperatures: { temp1: 5 } });
     run.waitMeasurements(3);
     assert.deepEqual(run.measurements().map((m) => m.temp), ['5.00', '5.00', '5.00']);
@@ -65,11 +65,11 @@ describe('scenario: measuring and logging', () => {
     run.noTraceback();
   });
 
-  test('short excursion: 10 C for 60 s then 5 C -> countdown rows, no alarm, LED never on', async () => {
+  test('kratko prekoračenje: 10 C kroz 60 s pa 5 C -> odbrojavanje, bez alarma, LED se ne pali', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 } });
     run.waitMeasurements(2);
     run.system.setTemperature('temp1', 10);
-    run.waitMeasurements(8); // readings 3..8 at 10 C (60 s)
+    run.waitMeasurements(8); // očitanja 3..8 na 10 C (60 s)
     run.system.setTemperature('temp1', 5);
     run.waitMeasurements(11);
 
@@ -91,7 +91,7 @@ describe('scenario: measuring and logging', () => {
     run.noTraceback();
   });
 
-  test('range limits: 2.0 and 8.0 are in range, 8.0625 and 1.9375 are not', async () => {
+  test('granice raspona: 2.0 i 8.0 su u rasponu, 8.0625 i 1.9375 nisu', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 } });
     const plan = [2.0, 8.0, 8.0625, 5, 1.9375, 5];
     run.waitMeasurements(1);
@@ -112,7 +112,7 @@ describe('scenario: measuring and logging', () => {
     run.noTraceback();
   });
 
-  test('no RTC in the circuit: uptime timestamps +HH:MM:SS, still logs', async () => {
+  test('bez RTC-a u sklopu: vremenske oznake od pokretanja +HH:MM:SS, zapis i dalje radi', async () => {
     const run = await Run.boot({ temperatures: { temp1: 5 }, diagram: withoutPart('rtc1') });
     run.waitStarted();
     run.waitMeasurements(4);

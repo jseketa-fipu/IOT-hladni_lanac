@@ -101,7 +101,7 @@ button.primary {
   font-variant-numeric: tabular-nums;
 }
 
-/* A dot in front of the status: grey idle, amber loading, green running, red error. */
+/* Točka ispred statusa: siva u mirovanju, žuta pri učitavanju, zelena u radu, crvena kod greške. */
 .status::before {
   content: '';
   width: 8px;
@@ -178,7 +178,7 @@ textarea {
   resize: none;
   font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
   tab-size: 4;
-  /* Code does not wrap: long lines scroll sideways, like in an editor. */
+  /* Kod se ne prelama: dugi se retci pomiču vodoravno, kao u uređivaču. */
   white-space: pre;
   overflow-wrap: normal;
   overflow: auto;
@@ -253,7 +253,7 @@ textarea {
   fill: #555;
 }
 
-/* Dark mode: a light halo keeps black (GND) wires visible on the dark board. */
+/* Tamna tema: svijetli obrub drži crne (GND) žice vidljivima na tamnoj pločici. */
 @media (prefers-color-scheme: dark) {
   .wire-shadow {
     stroke: #ffffff59;
@@ -264,7 +264,7 @@ textarea {
     fill: #9aa3ad;
   }
 
-  /* The black TO-92 body would vanish on the dark board. */
+  /* Crno kućište TO-92 izgubilo bi se na tamnoj pločici. */
   .ds18b20-body {
     stroke: #8b95a1;
   }
@@ -289,7 +289,7 @@ textarea {
   fill: #e8f2ea;
 }
 
-/* Heading row with tools on the right (serial monitor). */
+/* Redak naslova s alatima zdesna (serijski monitor). */
 .section-head {
   display: flex;
   align-items: center;
@@ -336,7 +336,7 @@ textarea {
   color: var(--text);
 }
 
-/* What can be clicked in the circuit. */
+/* Ono što se u sklopu može kliknuti. */
 .world .pressable,
 .world .selectable {
   cursor: pointer;
@@ -346,7 +346,7 @@ textarea {
   filter: drop-shadow(0 0 3px var(--accent));
 }
 
-/* The temperature a DS18B20 sees, above the sensor. */
+/* Temperatura koju DS18B20 mjeri, iznad senzora. */
 .temp-tag {
   position: absolute;
   left: 50%;
@@ -381,7 +381,7 @@ textarea {
   fill: #9a9a9a;
 }
 
-/* ---------- parts panel ---------- */
+/* ---------- panel dijelova ---------- */
 
 .controls {
   flex: 1;
@@ -548,7 +548,7 @@ textarea {
   gap: 3px;
 }
 
-/* Until the first refresh of the list (at most 0.5 s) show the same empty state as Controls. */
+/* Do prvog osvježavanja popisa (najviše 0.5 s) prikazuje isto prazno stanje kao Controls. */
 .file-list:empty::before {
   content: 'Empty card (files appear after Run)';
   color: var(--muted);
@@ -601,7 +601,7 @@ textarea {
   padding-left: 16px;
 }
 
-/* ---------- file viewer ---------- */
+/* ---------- preglednik datoteka ---------- */
 
 .file-view {
   width: min(760px, calc(100vw - 32px));
@@ -652,9 +652,9 @@ textarea {
   background: var(--code-bg);
 }
 
-/* ---------- narrow screens: one column ---------- */
+/* ---------- uski zasloni: jedan stupac ---------- */
 
-/* Medium screens: the parts panel moves under the code editor. */
+/* Srednji zasloni: panel dijelova seli se ispod uređivača koda. */
 @media (max-width: 1180px) {
   main {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
@@ -676,7 +676,7 @@ textarea {
   }
 }
 
-/* Narrow screens: one column, the page scrolls. */
+/* Uski zasloni: jedan stupac, stranica se pomiče. */
 @media (max-width: 760px) {
   header {
     flex-wrap: wrap;
@@ -714,7 +714,7 @@ textarea {
   }
 
   .circuit {
-    /* As wide as the screen, as tall as the diagram's shape needs (set by circuit.ts). */
+    /* Širok kao zaslon, visok koliko traži oblik dijagrama (postavlja circuit.ts). */
     height: auto;
     aspect-ratio: var(--diagram-aspect, 4 / 3);
     min-height: 220px;
@@ -735,7 +735,7 @@ textarea {
   font-size: 13px;
 }
 
-/* Keep the header tidy on narrow screens: words stay together, the status wraps below. */
+/* Zaglavlje ostaje uredno na uskim zaslonima: riječi ostaju zajedno, status prelazi u novi red. */
 header {
   flex-wrap: wrap;
   row-gap: 8px;

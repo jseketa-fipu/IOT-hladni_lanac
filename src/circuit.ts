@@ -1,11 +1,11 @@
-// Draws project/diagram.json (Wokwi's format) and lets you interact with it: click the
-// button, watch the LED. All electrical behaviour (nets, LEDs, inputs, part models) lives
-// in CircuitSystem (src/system.ts); this file only renders it and forwards mouse input.
+// Crta project/diagram.json (Wokwijev format) i omogućuje rad s njim: klikni tipkalo,
+// gledaj LED. Sve električno ponašanje (spojevi, LED-ice, ulazi, modeli dijelova) nalazi se
+// u CircuitSystem (src/system.ts); ova datoteka ga samo iscrtava i prosljeđuje unos mišem.
 //
-// Parts: the Pico (src/pico-svg.ts), a DS18B20 drawn here (TO-92, @wokwi/elements has
-// none), and wokwi-led, wokwi-resistor, wokwi-pushbutton, wokwi-microsd-card and
-// wokwi-ds1307 from @wokwi/elements. Wokwi's "rotate" (90/180/270) is supported; a
-// part whose wiring CircuitSystem rejected gets a warning outline and its reason as tooltip.
+// Dijelovi: Pico (src/pico-svg.ts), DS18B20 nacrtan ovdje (TO-92, @wokwi/elements ga
+// nema) te wokwi-led, wokwi-resistor, wokwi-pushbutton, wokwi-microsd-card i
+// wokwi-ds1307 iz @wokwi/elements. Podržan je Wokwijev "rotate" (90/180/270); dio čije
+// je spajanje CircuitSystem odbio dobiva obrub upozorenja, a razlog mu piše u tooltipu.
 
 import '@wokwi/elements/dist/esm/ds1307-element.js';
 import { reportedTemperature } from './devices/ds18b20.js';
@@ -30,7 +30,7 @@ type PartElement = HTMLElement & { pinInfo?: Pin[]; value?: unknown; pressed?: b
 interface PlacedPart {
   part: DiagramPart;
   el: PartElement;
-  /** Pin positions in the part's own (unrotated) coordinates. */
+  /** Položaji pinova u vlastitim (nezakrenutim) koordinatama dijela. */
   pins: Pin[];
 }
 
@@ -42,11 +42,11 @@ const WOKWI_TAGS: Record<string, string> = {
   'wokwi-ds1307': 'wokwi-ds1307',
 };
 const MARGIN = 28;
-/** Parts with settings in the Parts panel (clicking them in the circuit selects their card). */
+/** Dijelovi s postavkama u panelu Parts (klik na njih u sklopu odabire njihovu karticu). */
 const SETTABLE = new Set(['wokwi-ds18b20', 'wokwi-microsd-card', 'wokwi-ds1307']);
 
-// DS18B20 in a TO-92 package, seen from the flat (printed) side; legs GND, DQ, VCC
-// 2.54 mm (9.6 px) apart, like Wokwi's part. Pins are at the leg ends.
+// DS18B20 u kućištu TO-92, gledan s ravne (otisnute) strane; nožice GND, DQ, VCC
+// razmaknute 2.54 mm (9.6 px), kao Wokwijev dio. Pinovi su na krajevima nožica.
 const DS18B20_WIDTH = 28;
 const DS18B20_HEIGHT = 58;
 const DS18B20_PINS: Pin[] = [
@@ -83,7 +83,7 @@ export class Circuit {
     this.resize.observe(stage);
   }
 
-  /** Power the parts from `board` (call before board.start()). */
+  /** Napaja dijelove iz `board` (pozvati prije board.start()). */
   attach(board: Board) {
     this.system.attach(board);
   }
@@ -92,14 +92,14 @@ export class Circuit {
     this.system.detach();
   }
 
-  /** Detach and stop reacting to the page (before drawing a new diagram). */
+  /** Odspaja se i prestaje reagirati na stranicu (prije crtanja novog dijagrama). */
   dispose() {
     this.system.detach();
     this.unsubscribe();
     this.resize.disconnect();
   }
 
-  // ---------- drawing ----------
+  // ---------- crtanje ----------
 
   private render() {
     const world = document.createElement('div');
@@ -126,7 +126,7 @@ export class Circuit {
     }
 
     this.stage.replaceChildren(world);
-    // Wokwi elements render asynchronously; sizes (for rotation and zoom) are known after that.
+    // Wokwijevi elementi crtaju se asinkrono; veličine (za zakretanje i zum) znaju se tek potom.
     const ready = [...this.parts.values()].map((p) => p.el.updateComplete ?? Promise.resolve());
     Promise.all(ready).then(() => {
       this.drawWires(wires);
@@ -137,8 +137,8 @@ export class Circuit {
   }
 
   /**
-   * Make it visible what can be clicked: the pushbutton is pressed with the mouse; a sensor,
-   * card or clock opens its settings in the Parts panel (the page listens for 'part-select').
+   * Pokazuje što se može kliknuti: tipkalo se pritišće mišem; senzor, SD kartica
+   * ili sat otvaraju svoje postavke u panelu Parts (stranica osluškuje 'part-select').
    */
   private addAffordance(part: DiagramPart, el: PartElement, miswired: boolean) {
     if (part.type === 'wokwi-pushbutton') {
@@ -153,7 +153,7 @@ export class Circuit {
       this.stage.dispatchEvent(new CustomEvent('part-select', { detail: part.id, bubbles: true })),
     );
     if (part.type === 'wokwi-ds18b20') {
-      // The temperature the sensor sees, shown above it and kept in sync with the Parts panel.
+      // Temperatura koju senzor vidi, prikazana iznad njega i usklađena s panelom Parts.
       const tag = document.createElement('span');
       tag.className = 'temp-tag';
       el.append(tag);
@@ -165,7 +165,7 @@ export class Circuit {
       const tag = this.parts.get(id)?.el.querySelector('.temp-tag');
       if (!tag) continue;
       const on = this.system.sensorConnected(id);
-      // What the sensor reports (1/16 C steps), same digits as the serial monitor.
+      // Ono što senzor javlja (koraci od 1/16 C), iste znamenke kao u serijskom monitoru.
       tag.textContent = on ? `${reportedTemperature(this.system.temperature(id)).toFixed(2)} °C` : 'unplugged';
       tag.classList.toggle('off', !on);
     }
@@ -211,7 +211,7 @@ export class Circuit {
     }
   }
 
-  /** A pin's position in diagram coordinates, with the part's rotation applied. */
+  /** Položaj pina u koordinatama dijagrama, s primijenjenim zakretanjem dijela. */
   private pinPos(ref: string): { x: number; y: number } | null {
     const [id, name] = ref.split(':');
     const placed = this.parts.get(id);
@@ -227,7 +227,7 @@ export class Circuit {
     for (const [from, to, color, waypoints = []] of this.diagram.connections) {
       const a = this.pinPos(from);
       const b = this.pinPos(to);
-      if (!a || !b) continue; // e.g. the virtual $serialMonitor
+      if (!a || !b) continue; // npr. virtualni $serialMonitor
       const d = wirePoints(a, b, waypoints)
         .map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
         .join(' ');
@@ -238,7 +238,7 @@ export class Circuit {
     svg.innerHTML = paths.join('') + dots.join('');
   }
 
-  /** Scale the diagram to fit the stage, like Wokwi's "zoom to fit". */
+  /** Skalira dijagram da stane u okvir prikaza (stage), kao Wokwijev "zoom to fit". */
   fit() {
     const world = this.stage.querySelector<HTMLElement>('.world');
     if (!world || !this.parts.size) return;
@@ -255,7 +255,7 @@ export class Circuit {
         grow(part.left + p.x, part.top + p.y);
       }
     }
-    // Wires may run outside the parts (waypoints): include them.
+    // Žice mogu ići i izvan dijelova (međutočke): uračunaj i njih.
     for (const [from, to, , waypoints = []] of this.diagram.connections) {
       const a = this.pinPos(from);
       const b = this.pinPos(to);
@@ -263,8 +263,8 @@ export class Circuit {
     }
     const w = maxX - minX + 2 * MARGIN;
     const h = maxY - minY + 2 * MARGIN;
-    // Narrow screens size the stage from the diagram's shape (style.css), so it isn't a
-    // tall box with a small drawing in the middle.
+    // Na uskim zaslonima veličina okvira prikaza slijedi oblik dijagrama (style.css), da to
+    // ne bude visoka kutija s malim crtežom u sredini.
     this.stage.style.setProperty('--diagram-aspect', (w / h).toFixed(3));
     const scale = Math.min(this.stage.clientWidth / w, this.stage.clientHeight / h, 3);
     const offX = (this.stage.clientWidth - (maxX - minX) * scale) / 2 - minX * scale;
@@ -273,7 +273,7 @@ export class Circuit {
   }
 }
 
-/** Wokwi's wire routing: waypoints "h<dx>" / "v<dy>" from the start, then horizontally, then vertically to the end. */
+/** Wokwijevo vođenje žica: međutočke "h<dx>" / "v<dy>" od početka, pa vodoravno i okomito do kraja. */
 export function wirePoints(a: { x: number; y: number }, b: { x: number; y: number }, waypoints: string[]) {
   const pts = [a];
   let { x, y } = a;
@@ -288,7 +288,7 @@ export function wirePoints(a: { x: number; y: number }, b: { x: number; y: numbe
   return pts;
 }
 
-/** Rotate a point of an element by `deg` (clockwise) around the element's centre, as CSS rotate() does. */
+/** Zakreće točku elementa za `deg` (u smjeru kazaljke na satu) oko njegova središta, kao CSS rotate(). */
 function rotatePoint(p: { x: number; y: number }, el: HTMLElement, deg: number) {
   if (!deg) return p;
   const cx = el.offsetWidth / 2;

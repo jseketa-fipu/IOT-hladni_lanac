@@ -1,7 +1,7 @@
-/** true in `npm run dev`, false in the GitHub Pages build (esbuild define). */
+/** true u `npm run dev`, false u izradi za GitHub Pages (esbuild define). */
 declare const __DEV__: boolean;
 
-/** Bumped by the dev server whenever project/ or public/ change (see scripts/build.mjs). */
+/** Razvojni poslužitelj ga poveća kad se promijeni project/ ili public/ (v. scripts/build.mjs). */
 declare module 'virtual:static-version' {
   const version: number;
   export default version;

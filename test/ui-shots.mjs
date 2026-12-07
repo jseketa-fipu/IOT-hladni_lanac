@@ -1,6 +1,6 @@
-// Visual check of the page (not part of npm test): screenshots at 1280x800 and 1920x1080,
-// light and dark, before Run and while running at 10 C. Fails on any page error.
-// Usage: node test/ui-shots.mjs [url] [outdir] [prefix]   (start `npm run dev` first)
+// Vizualna provjera stranice (nije dio npm test): snimke zaslona na 1280x800 i 1920x1080,
+// svijetla i tamna tema, prije Run i tijekom rada na 10 C. Ne prolazi uz bilo koju grešku na stranici.
+// Korištenje: node test/ui-shots.mjs [url] [outdir] [prefix]   (prvo pokreni `npm run dev`)
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
@@ -27,11 +27,11 @@ try {
     await page.waitForSelector('input[type=range][data-sensor="temp1"]', { timeout: 10000 });
     for (const [w, hgt] of sizes) {
       await page.setViewport({ width: w, height: hgt });
-      await new Promise((r) => setTimeout(r, 700)); // past the 0.5 s file-list refresh
+      await new Promise((r) => setTimeout(r, 700)); // dulje od osvježavanja popisa datoteka svakih 0.5 s
       await page.screenshot({ path: join(out, `${prefix}-${w}-${scheme}-idle.png`) });
     }
     await page.setViewport({ width: 1280, height: 800 });
-    // 10 C before Run, then run until the alarm.
+    // 10 C prije Run, zatim rad do alarma.
     await page.$eval('input[type=range][data-sensor="temp1"]', (el) => {
       el.value = '10';
       el.dispatchEvent(new Event('input', { bubbles: true }));

@@ -1,16 +1,16 @@
-// npm run sim: run the real project (project/*.py + project/diagram.json, real MicroPython,
-// all part models) from the command line, in fast-forward, following a timeline of
-// actions. Prints the serial output live with simulated timestamps, then a summary.
+// npm run sim: pokreće pravi projekt (project/*.py + project/diagram.json, pravi MicroPython,
+// svi modeli dijelova) iz naredbenog retka, ubrzano, prema vremenskom slijedu akcija.
+// Serijski ispis prikazuje uživo, s oznakama simuliranog vremena, a na kraju sažetak.
 //
 //   npm run sim -- --for 3m --temp 10
 //   npm run sim -- --temp 5 --at 30s temp=10 --at 3m30s temp=5 --at 4m press --for 5m
 //   npm run sim -- --rtc "2026-11-25 23:58:00" --for 4m
 //   npm run sim -- scenario.json [more flags]
 //
-// A scenario file is JSON with the same options as the flags (see USAGE below); it is
-// turned into flags, so flags given after it add to it / override it.
-// Times on the timeline are simulated time since power-on. Exit code: 0 ok, 1 an
-// --expect / --expect-led / --until check failed, 2 bad command line.
+// Datoteka scenarija je JSON s istim opcijama kao u naredbenom retku (vidi USAGE niže);
+// pretvara se u te opcije, pa je opcije navedene nakon nje dopunjuju ili nadjačavaju.
+// Vremena u slijedu su simulirano vrijeme od uključenja. Izlazni kod: 0 u redu, 1 nije
+// prošla provjera --expect / --expect-led / --until, 2 neispravan naredbeni redak.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { CircuitSystem } from '../src/system.js';
@@ -48,7 +48,7 @@ Scenario file (JSON): { "temp": 5, "rtc": "...", "sd": "in", "sensor": "on", "fi
   "for": "5m", "until": "...", "expect": ["..."], "expectLed": { "led1": "off" },
   "timeline": [ { "at": "30s", "do": "temp=10" }, { "at": "4m", "do": ["press"] } ] }`;
 
-/** Shown after a command-line error (the full text is --help). */
+/** Prikazuje se nakon pogreške u naredbenom retku (cijeli tekst daje --help). */
 const SHORT_USAGE = `Usage: npm run sim -- [scenario.json] [--temp C] [--rtc "YYYY-MM-DD HH:MM:SS"] [--sd in|out]
          [--at <time> <action>...] [--for <time>] [--until text] [--expect text]
          [--expect-led id=on|off] [--quiet] [--sd-dump dir] [--realtime]
@@ -56,7 +56,7 @@ Run "npm run sim -- --help" for all options and actions.`;
 
 class UsageError extends Error {}
 
-// ---------------------------------------------------------------- parsing helpers
+// ---------------------------------------------------------------- pomoćne funkcije za parsiranje
 
 /** "3m30s" -> 210000 ms. */
 function parseDuration(text: string): number {
@@ -71,13 +71,13 @@ function parseDuration(text: string): number {
   return ms;
 }
 
-/** "2026-11-25 23:58:00" -> Date whose UTC fields are the clock fields. */
+/** "2026-11-25 23:58:00" -> Date čija su UTC polja jednaka poljima sata. */
 function parseRtc(text: string): Date {
   const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?$/.exec(text.trim());
   if (!m) throw new UsageError(`bad RTC time "${text}" (use "YYYY-MM-DD HH:MM:SS")`);
   const [y, mo, d, h, mi, s = '0'] = m.slice(1).map((v) => v ?? '0');
   const date = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s));
-  // Reject 2026-02-30 and friends (Date would roll them over) and years the DS1307 can't hold.
+  // Odbija 2026-02-30 i slično (Date bi ih prebacio u idući mjesec) i godine koje DS1307 ne podržava.
   if (date.getUTCDate() !== +d || date.getUTCHours() !== +h || +mi > 59 || +s > 59) throw new UsageError(`bad RTC time "${text}"`);
   if (+y < 2000 || +y > 2099) throw new UsageError(`RTC time "${text}": the DS1307 holds years 2000-2099`);
   return date;
@@ -95,19 +95,19 @@ function onOff(text: string, on: string, off: string, what: string): boolean {
   throw new UsageError(`${what} must be ${on} or ${off}, got "${text}"`);
 }
 
-/** "send" text: turn \r \n \t \xNN escapes into characters. */
+/** Tekst za "send": pretvara izlazne nizove \r \n \t \xNN u znakove. */
 function unescape(text: string): string {
   return text.replace(/\\(x[0-9a-fA-F]{2}|r|n|t|\\)/g, (_, e: string) =>
     e === 'r' ? '\r' : e === 'n' ? '\n' : e === 't' ? '\t' : e === '\\' ? '\\' : String.fromCharCode(parseInt(e.slice(1), 16)));
 }
 
-// ---------------------------------------------------------------- actions
+// ---------------------------------------------------------------- akcije
 
 interface Action {
-  /** As typed, for the log. */
+  /** Kako je upisano, za ispis. */
   text: string;
   name: string;
-  /** Part id, or undefined = the default / all parts of that type. */
+  /** Id dijela, ili undefined = zadani dio / svi dijelovi te vrste. */
   id?: string;
   value?: string;
 }
@@ -120,12 +120,12 @@ function parseAction(text: string): Action {
     throw new UsageError(`unknown action "${text}" (actions: temp=, sensor=, sd=, press, hold:<id>=, rtc=, send=)`);
   }
   const [, name, id, raw] = m;
-  // Shells usually strip the quotes of rtc="..." / send="...", but a scenario file may keep them.
+  // Ljuske obično uklone navodnike iz rtc="..." / send="...", ali datoteka scenarija može ih zadržati.
   const value = raw?.replace(/^"([\s\S]*)"$/, '$1');
   const needsValue = name !== 'press';
   if (needsValue && value === undefined) throw new UsageError(`action "${text}" needs a value, e.g. ${name}=...`);
   if (!needsValue && value !== undefined) throw new UsageError(`action "${text}" takes no value (press or press:<button>)`);
-  // Validate values now so a typo fails before a long run.
+  // Vrijednosti se provjeravaju odmah, da se pogreška u pisanju otkrije prije dugog izvođenja.
   if (name === 'temp') parseTemp(value!);
   if (name === 'sensor') onOff(value!, 'on', 'off', 'sensor');
   if (name === 'sd') onOff(value!, 'in', 'out', 'sd');
@@ -134,7 +134,7 @@ function parseAction(text: string): Action {
   return { text, name, id, value };
 }
 
-// ---------------------------------------------------------------- command line
+// ---------------------------------------------------------------- naredbeni redak
 
 interface Options {
   firmware: string;
@@ -155,7 +155,7 @@ const FIRMWARES: Record<string, string> = {
   pico: 'RPI_PICO-20231227-v1.22.0.uf2',
 };
 
-/** A scenario file turned into the equivalent flags. */
+/** Datoteka scenarija pretvorena u jednakovrijedne opcije naredbenog retka. */
 function scenarioArgs(path: string): string[] {
   let s: Record<string, unknown>;
   try {
@@ -255,7 +255,7 @@ function parseArgs(argv: string[]): Options {
   return o;
 }
 
-// ---------------------------------------------------------------- output
+// ---------------------------------------------------------------- ispis
 
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code: string) => (s: string) => (tty ? `\x1b[${code}m${s}\x1b[0m` : s);
@@ -266,7 +266,7 @@ const yellow = paint('33');
 const cyan = paint('36');
 const bold = paint('1');
 
-/** Simulated ms -> "00:03:30.012". */
+/** Simulirane ms -> "00:03:30.012". */
 function stamp(ms: number): string {
   const total = Math.floor(ms);
   const h = Math.floor(total / 3_600_000);
@@ -289,7 +289,7 @@ function formatDuration(ms: number): string {
   return `${Math.floor(ms / 60_000)} min ${((ms % 60_000) / 1000).toFixed(0)} s`;
 }
 
-// ---------------------------------------------------------------- main
+// ---------------------------------------------------------------- glavni dio
 
 async function main() {
   let o: Options;
@@ -305,7 +305,7 @@ async function main() {
   const system = new CircuitSystem(diagram, null, { rtcTime: o.rtc ?? DEFAULT_RTC_START });
   const buttons = diagram.parts.filter((p) => p.type === 'wokwi-pushbutton').map((p) => p.id);
 
-  // Which parts an action applies to: the named one, or every part of that kind.
+  // Na koje se dijelove akcija odnosi: na imenovani ili na svaki dio te vrste.
   const targets = (a: Action, all: string[], kind: string): string[] => {
     if (a.id === undefined) {
       if (!all.length) throw new UsageError(`"${a.text}": the diagram has no ${kind}`);
@@ -315,7 +315,7 @@ async function main() {
     return [a.id];
   };
 
-  // Turn press / hold into press + release, and check every part id before booting.
+  // Pretvara press / hold u pritisak + otpuštanje i provjerava svaki id dijela prije pokretanja.
   type Step = { at: number; label?: string; run: () => void };
   const steps: Step[] = [];
   const apply = (a: Action): (() => void) => {
@@ -343,7 +343,7 @@ async function main() {
     }
   };
   try {
-    for (const a of o.initial) apply(a)(); // settings before attach = initial conditions
+    for (const a of o.initial) apply(a)(); // postavke prije attach = početni uvjeti
     for (const { at, action: a } of o.timeline) {
       if (a.name === 'press' || a.name === 'hold') {
         const [id] = targets(a, buttons, 'pushbutton');
@@ -359,7 +359,7 @@ async function main() {
     console.error(`sim: ${e.message}\n\n${SHORT_USAGE}`);
     process.exit(2);
   }
-  steps.sort((x, y) => x.at - y.at); // stable: same-time actions keep their order
+  steps.sort((x, y) => x.at - y.at); // stabilno: akcije u istom trenutku zadržavaju redoslijed
   const lastAt = steps.length ? steps[steps.length - 1].at : 0;
   const forMs = o.forMs ?? (o.until ? 10 * 60_000 : Math.max(60_000, lastAt + 30_000));
   const late = o.timeline.filter((t) => t.at >= forMs);
@@ -372,7 +372,7 @@ async function main() {
   system.attach(board);
   for (const w of system.warnings) console.log(yellow(`[diagram] ${w}`));
 
-  // Live serial output, one timestamp per line (taken when the line starts).
+  // Serijski ispis uživo, jedna vremenska oznaka po retku (uzeta kad redak počne).
   let line = '';
   let lineAt = 0;
   const flushLine = () => {
@@ -393,7 +393,7 @@ async function main() {
   const wallStart = performance.now();
   const untilFound = () => o.until !== undefined && board.output.includes(o.until);
   const CHUNK_MS = 50;
-  /** Run to simulated `target` ms; false if --until was printed first. */
+  /** Izvodi do simuliranog vremena `target` u ms; false ako je prije toga ispisan tekst za --until. */
   const runTo = async (target: number): Promise<boolean> => {
     while (board.simMs < target) {
       board.runFor(Math.min(CHUNK_MS, target - board.simMs));
@@ -420,7 +420,7 @@ async function main() {
   if (line) flushLine();
   const wallMs = performance.now() - wallStart;
 
-  // ---------------------------------------------------------------- summary
+  // ---------------------------------------------------------------- sažetak
   const out = board.output;
   const failures: string[] = [];
   const say = (s = '') => console.log(s);

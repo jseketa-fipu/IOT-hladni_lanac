@@ -1,5 +1,5 @@
-// Drawing and pin map of the Raspberry Pi Pico / Pico W, USB at the top.
-// Pin names follow Wokwi's diagram.json ("GP16", "GND.5", "3V3", ...).
+// Crtež i raspored pinova za Raspberry Pi Pico / Pico W, USB je gore.
+// Nazivi pinova prate Wokwijev diagram.json ("GP16", "GND.5", "3V3", ...).
 
 export const PICO_WIDTH = 96;
 export const PICO_HEIGHT = 214;
@@ -8,7 +8,7 @@ const FIRST_Y = 18;
 const LEFT_X = 6;
 const RIGHT_X = PICO_WIDTH - 6;
 
-// Physical pins 1..40. 1-20 run down the left edge, 21-40 run up the right edge.
+// Fizički pinovi 1..40. 1-20 idu niz lijevi rub, 21-40 idu uz desni rub prema gore.
 const PHYSICAL = [
   'GP0', 'GP1', 'GND.1', 'GP2', 'GP3', 'GP4', 'GP5', 'GND.2', 'GP6', 'GP7',
   'GP8', 'GP9', 'GND.3', 'GP10', 'GP11', 'GP12', 'GP13', 'GND.4', 'GP14', 'GP15',

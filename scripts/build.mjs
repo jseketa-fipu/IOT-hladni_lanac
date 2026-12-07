@@ -1,28 +1,29 @@
-// Bundles the page into dist/ (what GitHub Pages serves).
-// `--serve` starts a dev server with live reload: changes in src/ rebuild the bundle,
-// changes in project/ or public/ are copied into dist/, and the open page reloads
-// (and restarts the simulation if it was running).
+// Pakira stranicu u dist/ (to poslužuje GitHub Pages).
+// `--serve` pokreće razvojni poslužitelj s automatskim osvježavanjem: promjene u src/ ponovno
+// izrađuju paket, promjene u project/ ili public/ kopiraju se u dist/, a otvorena stranica
+// se osvježava (i ponovno pokreće simulaciju ako je radila).
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, watch, writeFileSync } from 'node:fs';
 import * as esbuild from 'esbuild';
 
 const serve = process.argv.includes('--serve');
 
-/** Files of the MicroPython project: plain files only (no __pycache__ from the Python tests). */
+/** Datoteke MicroPython projekta: samo obične datoteke (bez __pycache__ iz Python testova). */
 const projectFiles = () =>
   readdirSync('project').filter((name) => !name.startsWith('.') && statSync(`project/${name}`).isFile());
 
 const FLASH_START = 0x10000000;
 
 /**
- * A UF2 file is 512-byte blocks that each carry 256 bytes of flash, so it is twice the
- * size of what it holds. The page gets the flash contents alone (`.bin`); gaps read 0xFF,
- * like erased flash. Tests and `npm run sim` keep using the original UF2 in public/firmware.
+ * UF2 datoteka sastoji se od blokova od 512 bajtova, a svaki nosi 256 bajtova flasha, pa je
+ * dvostruko veća od svog sadržaja. Stranica dobiva samo sadržaj flasha (`.bin`); praznine se
+ * čitaju kao 0xFF, kao izbrisani flash. Testovi i `npm run sim` i dalje koriste izvorni UF2
+ * iz public/firmware.
  */
 function uf2ToFlashImage(uf2) {
   const chunks = [];
   let end = 0;
   for (let off = 0; off + 512 <= uf2.length; off += 512) {
-    if (uf2.readUInt32LE(off + 8) & 1) continue; // "not main flash"
+    if (uf2.readUInt32LE(off + 8) & 1) continue; // zastavica "not main flash"
     const address = uf2.readUInt32LE(off + 12) - FLASH_START;
     const size = uf2.readUInt32LE(off + 16);
     chunks.push([address, uf2.subarray(off + 32, off + 32 + size)]);
@@ -48,8 +49,8 @@ function copyStatic() {
   cpSync('node_modules/littlefs/dist/littlefs.wasm', 'dist/littlefs.wasm');
 }
 
-// Bumped whenever project/ or public/ change, so the bundle changes and esbuild's
-// live-reload event fires even though no TypeScript changed.
+// Povećava se pri svakoj promjeni u project/ ili public/, da se paket promijeni i da esbuild
+// pošalje događaj za automatsko osvježavanje iako se TypeScript nije mijenjao.
 let staticVersion = 0;
 const staticVersionPlugin = {
   name: 'static-version',
@@ -71,11 +72,11 @@ const options = {
   bundle: true,
   format: 'esm',
   platform: 'browser',
-  // The littlefs wasm glue only touches these under Node.
+  // Vezni kod za littlefs wasm koristi ih samo pod Nodeom.
   external: ['fs', 'path', 'crypto'],
   target: 'es2022',
   outfile: 'dist/app.js',
-  sourcemap: serve, // 1.1 MB; the published site doesn't need it
+  sourcemap: serve, // 1.1 MB; objavljenoj stranici ne treba
   minify: !serve,
   define: { __DEV__: JSON.stringify(serve) },
   plugins: [staticVersionPlugin],
@@ -84,7 +85,7 @@ const options = {
 if (serve) {
   const ctx = await esbuild.context(options);
   await ctx.watch();
-  // PORT=8081 npm run dev picks another port.
+  // PORT=8081 npm run dev bira drugi port.
   const wanted = Number(process.env.PORT) || 8080;
   let port;
   try {

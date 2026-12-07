@@ -1,4 +1,4 @@
-// DS1307 RTC model + project/ds1307.py driver, end to end on real MicroPython.
+// Model sata DS1307 i driver project/ds1307.py, od početka do kraja na pravom MicroPythonu.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,19 +27,19 @@ print('ready')
 `;
 
 const utc = (y: number, mo: number, d: number, h: number, mi: number, s: number) => new Date(Date.UTC(y, mo - 1, d, h, mi, s));
-/** The tuple MicroPython's driver returns for a Date (ISO weekday, as the model's setTime uses). */
+/** N-torka koju driver u MicroPythonu vraća za Date (ISO dan u tjednu, kao u setTime modela). */
 const tuple = (d: Date) =>
   `(${d.getUTCFullYear()}, ${d.getUTCMonth() + 1}, ${d.getUTCDate()}, ${((d.getUTCDay() + 6) % 7) + 1}, ${d.getUTCHours()}, ${d.getUTCMinutes()}, ${d.getUTCSeconds()})`;
 
-describe('DS1307 RTC', () => {
+describe('Sat DS1307', () => {
   let board: Board;
   let rtc: DS1307;
   const START = utc(2026, 11, 25, 12, 34, 56);
 
-  /** Run a Python statement at the REPL, then print `expr`; returns what was printed. */
+  /** Izvrši Python naredbu u REPL-u, zatim ispiše `expr`; vraća ono što je ispisano. */
   function py(expr: string, maxMs = 5000, stmt = ''): string {
     const from = board.output.length;
-    // Markers are built at run time so the REPL's echo of the line doesn't match.
+    // Oznake se sastavljaju tek pri izvođenju, da se ne podudare s REPL-ovim odjekom unesenog retka.
     board.send(`${stmt ? stmt + '; ' : ''}print('<'+'<', ${expr}, '>'+'>')\r`);
     const re = /<< (.*?) >>/s;
     board.runUntil(() => re.test(board.output.slice(from)), maxMs, 2);
@@ -58,20 +58,20 @@ describe('DS1307 RTC', () => {
     assert.ok(board.runUntil(() => board.output.includes('>>> '), 1000), 'no REPL prompt after main.py');
   });
 
-  test('reads the start time; it has advanced by the simulated boot time', () => {
+  test('čita početno vrijeme; ono je odmaknulo za simulirano vrijeme pokretanja', () => {
     const got = py('rtc.datetime()');
     const now = rtc.now();
     assert.equal(got, tuple(now));
-    assert.equal(now.getTime() - START.getTime(), Math.floor(board.simMs)); // started at sim t=0
+    assert.equal(now.getTime() - START.getTime(), Math.floor(board.simMs)); // sat je krenuo u simuliranom t=0
     assert.ok(board.simMs < 3000);
-    assert.match(got, /^\(2026, 11, 25, 3, 12, 34, 5[6-9]\)$/); // 25 Nov 2026 is a Wednesday
+    assert.match(got, /^\(2026, 11, 25, 3, 12, 34, 5[6-9]\)$/); // 25. 11. 2026. je srijeda
   });
 
-  test('i2c.scan() finds only 0x68 (bit-banged probe)', () => {
+  test('i2c.scan() nalazi samo 0x68 (adrese ispituje bit-bangingom)', () => {
     assert.equal(py('i2c.scan()'), '[104]');
   });
 
-  test('time advances with simulated time across minute and hour boundaries', () => {
+  test('vrijeme teče sa simuliranim vremenom i preko granica minute i sata', () => {
     const t0 = utc(2026, 11, 25, 10, 59, 0);
     rtc.setTime(t0);
     board.runFor(90000);
@@ -79,38 +79,38 @@ describe('DS1307 RTC', () => {
     assert.equal(py('rtc.datetime()'), '(2026, 11, 25, 3, 11, 0, 30)');
   });
 
-  test('time set from MicroPython rolls over day, month end and leap day', () => {
+  test('vrijeme postavljeno iz MicroPythona prelazi kraj dana, kraj mjeseca i prijestupni dan', () => {
     assert.equal(py('roll((2026, 11, 25, 3, 23, 59, 50))', 25000), '(2026, 11, 26, 4, 0, 0, 10)');
     assert.equal(rtc.now().toISOString().slice(0, 19), '2026-11-26T00:00:10');
     assert.equal(py('roll((2026, 11, 30, 1, 23, 59, 50))', 25000), '(2026, 12, 1, 2, 0, 0, 10)');
     assert.equal(py('roll((2028, 2, 28, 1, 23, 59, 50))', 25000), '(2028, 2, 29, 2, 0, 0, 10)');
     assert.equal(py('roll((2027, 2, 28, 7, 23, 59, 50))', 25000), '(2027, 3, 1, 1, 0, 0, 10)');
-    assert.equal(py('roll((2099, 12, 31, 4, 23, 59, 59))', 25000).slice(0, 13), '(2000, 1, 1, '); // 2-digit year wraps
+    assert.equal(py('roll((2099, 12, 31, 4, 23, 59, 59))', 25000).slice(0, 13), '(2000, 1, 1, '); // dvoznamenkasta godina kreće ispočetka
   });
 
-  test('other addresses are NACKed (EIO, as on a real Pico) and the next transfer still works', () => {
-    assert.equal(py('probe(0x50)'), '5'); // MicroPython rp2 maps any NACK to EIO
+  test('ostale adrese dobivaju NACK (EIO, kao na pravom Picu), a sljedeći prijenos i dalje radi', () => {
+    assert.equal(py('probe(0x50)'), '5'); // MicroPython za rp2 svaki NACK pretvara u EIO
     assert.match(py('rtc.datetime()'), /^\(20\d\d, /);
     assert.equal(py('probe(0x68)'), 'acked');
   });
 
-  test('setTime() from the host is seen by MicroPython', () => {
-    rtc.setTime(utc(2030, 6, 15, 8, 0, 0)); // a Saturday
+  test('MicroPython vidi vrijeme postavljeno s računala pomoću setTime()', () => {
+    rtc.setTime(utc(2030, 6, 15, 8, 0, 0)); // subota
     assert.equal(py('rtc.datetime()'), '(2030, 6, 15, 6, 8, 0, 0)');
   });
 
-  test('RAM round-trips, pointer wraps 0x3F -> 0x00, control register is stored', () => {
+  test('RAM vraća ono što je zapisano, pokazivač prelazi 0x3F -> 0x00, kontrolni registar se pamti', () => {
     py("i2c.writeto_mem(0x68, 0x08, bytes(range(100, 156)))");
     assert.equal(py("list(i2c.readfrom_mem(0x68, 0x08, 56)) == list(range(100, 156))"), 'True');
     rtc.setTime(utc(2030, 6, 15, 8, 0, 42));
     assert.equal(py("list(i2c.readfrom_mem(0x68, 0x3E, 3))"), '[154, 155, 66]'); // 0x42 = BCD 42 s
     py("i2c.writeto_mem(0x68, 0x07, b'\\x10')");
     assert.equal(py("i2c.readfrom_mem(0x68, 0x07, 1)[0]"), '16');
-    // RAM/control writes don't disturb the time.
+    // Zapisi u RAM i kontrolni registar ne remete vrijeme.
     assert.equal(py('rtc.datetime()'), '(2030, 6, 15, 6, 8, 0, 42)');
   });
 
-  test('CH (clock halt) freezes the clock, clearing it resumes', () => {
+  test('CH (clock halt) zaustavlja sat, a brisanjem tog bita sat nastavlja raditi', () => {
     rtc.setTime(utc(2026, 11, 25, 9, 0, 0));
     py('rtc.halt(True)');
     const frozen = py('rtc.datetime()');
@@ -124,31 +124,31 @@ describe('DS1307 RTC', () => {
     assert.equal(py('rtc.datetime()'), '(2026, 11, 25, 3, 9, 0, 5)');
   });
 
-  test('12-hour mode set by the program reads back in 12h format', () => {
+  test('12-satni način koji postavi program čita se natrag u 12-satnom formatu', () => {
     rtc.setTime(utc(2026, 11, 25, 9, 0, 0));
     py("i2c.writeto_mem(0x68, 0x02, b'\\x71')"); // 12h, PM, 11 -> 23:00
     assert.equal(py('hex(i2c.readfrom_mem(0x68, 0x02, 1)[0])'), '0x71');
     assert.equal(rtc.now().getUTCHours(), 23);
     assert.equal(py('rtc.datetime()[4]'), '23');
-    py("i2c.writeto_mem(0x68, 0x02, b'\\x08')"); // back to 24h, 08
+    py("i2c.writeto_mem(0x68, 0x02, b'\\x08')"); // natrag na 24h, 08
     assert.equal(py('hex(i2c.readfrom_mem(0x68, 0x02, 1)[0])'), '0x8');
   });
 
-  test('bit-banged SoftI2C on the same pins reads and writes too', () => {
+  test('SoftI2C (bit-banging) na istim pinovima također čita i piše', () => {
     py("'ok'", 5000, 's = SoftI2C(sda=Pin(8), scl=Pin(9), freq=100000)');
     rtc.setTime(utc(2026, 11, 25, 9, 15, 30));
     assert.equal(py('DS1307(s).datetime()'), '(2026, 11, 25, 3, 9, 15, 30)');
     py("s.writeto_mem(0x68, 0x10, b'\\xa5\\x5a')");
     assert.equal(py("list(i2c.readfrom_mem(0x68, 0x10, 2))"), '[165, 90]');
     assert.equal(py('s.scan()'), '[104]');
-    // Back on the hardware peripheral afterwards.
+    // Nakon toga opet radi i hardverski I2C.
     assert.equal(py("list(I2C(0, sda=Pin(8), scl=Pin(9)).readfrom_mem(0x68, 0x10, 2))"), '[165, 90]');
   });
 
-  test('detach() removes the device from the bus', () => {
+  test('detach() uklanja uređaj sa sabirnice', () => {
     rtc.detach();
     assert.equal(py('i2c.scan()'), '[]');
-    // Default start: the host's local wall-clock fields, as UTC fields.
+    // Zadani početak: lokalno vrijeme računala, s istim vrijednostima polja u UTC-u.
     const local = new Date();
     rtc = new DS1307(board, { i2c: 0 });
     const asUtc = Date.UTC(local.getFullYear(), local.getMonth(), local.getDate(), local.getHours(), local.getMinutes(), local.getSeconds(), local.getMilliseconds());

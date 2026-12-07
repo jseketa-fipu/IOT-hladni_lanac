@@ -1,67 +1,67 @@
-// DS18B20 1-Wire digital thermometer, modelled from the bus line's point of view.
+// DS18B20, digitalni termometar na 1-Wire sabirnici, modeliran sa stajališta linije sabirnice.
 //
-// The firmware talks to it through MicroPython's own `onewire` / `ds18x20` modules,
-// which bit-bang the DQ pin in open-drain mode: "low" = pin driven low (output enabled),
-// "high" = pin released (input; the 4.7k pull-up makes the line read high). This model
-// watches the master's pin transitions with their simulated timestamps and answers by
-// pulling the line low exactly like the real chip:
+// Firmware s njim razgovara preko MicroPythonovih modula `onewire` / `ds18x20`, koji
+// bit-bang tehnikom upravljaju pinom DQ u open-drain načinu: "nisko" = pin pogonjen nisko
+// (izlaz uključen), "visoko" = pin otpušten (ulaz; uz pull-up od 4,7k linija se čita
+// visoko). Ovaj model prati promjene masterova pina s njihovim simuliranim vremenskim
+// oznakama i odgovara povlačenjem linije nisko, točno kao pravi čip:
 //
-//   reset     master low >= 300 us  -> presence pulse: low from 30 us to 150 us after release
-//   write     master low < 30 us = 1, otherwise 0 (the chip samples ~15-30 us into the slot)
-//   read      master falling edge -> if the bit to send is 0, hold the line low for 30 us
+//   reset     master nisko >= 300 us  -> presence impuls: nisko od 30 us do 150 us nakon otpuštanja
+//   write     master nisko < 30 us = 1, inače 0 (čip uzorkuje ~15-30 us nakon početka slota)
+//   read      silazni brid mastera -> ako je bit za slanje 0, drži liniju nisko 30 us
 //
-// ROM commands: F0 SEARCH ROM, 33 READ ROM, 55 MATCH ROM, CC SKIP ROM, EC ALARM SEARCH.
-// Function commands: 44 CONVERT T, BE READ SCRATCHPAD, 4E WRITE SCRATCHPAD,
-// 48 COPY SCRATCHPAD, B8 RECALL E2, B4 READ POWER SUPPLY (externally powered -> 1).
+// ROM naredbe: F0 SEARCH ROM, 33 READ ROM, 55 MATCH ROM, CC SKIP ROM, EC ALARM SEARCH.
+// Funkcijske naredbe: 44 CONVERT T, BE READ SCRATCHPAD, 4E WRITE SCRATCHPAD,
+// 48 COPY SCRATCHPAD, B8 RECALL E2, B4 READ POWER SUPPLY (vanjsko napajanje -> 1).
 //
-// Line ownership: the DS18B20 model is the authority for its DQ pin's input value.
-// Whenever the master or any attached sensor changes the line, the model recomputes it
-// as "low if the master drives low or any sensor pulls low, else high" and writes it with
-// pin.setInputValue(). Other code (e.g. a circuit/net simulation) must not set that pin's
-// input value while a sensor is attached; anything it writes is overwritten at the next
-// line change. Several DS18B20 on the same pin share one bus object (wired-AND), so
-// search ROM finds all of them.
+// Vlasništvo nad linijom: model DS18B20 jedini određuje ulaznu vrijednost svog pina DQ.
+// Kad god master ili bilo koji priključeni senzor promijeni liniju, model je ponovno
+// izračuna kao "nisko ako master pogoni nisko ili neki senzor vuče nisko, inače visoko"
+// i upiše je s pin.setInputValue(). Drugi kod (npr. simulacija kruga/spojeva) ne smije
+// postavljati ulaznu vrijednost tog pina dok je senzor priključen; sve što upiše bit će
+// prepisano pri sljedećoj promjeni linije. Više DS18B20 na istom pinu dijeli jedan
+// objekt sabirnice (wired-AND), pa search ROM pronalazi sve njih.
 
 import { type GPIOPin, GPIOPinState } from 'rp2040js';
 import type { Board } from '../board.js';
 import { crc8 } from './onewire-crc.js';
 
-const US = 1000; // ns per microsecond
+const US = 1000; // ns u mikrosekundi
 
 const RESET_MIN_NS = 300 * US;
 const WRITE_ONE_MAX_NS = 30 * US;
 const PRESENCE_DELAY_NS = 30 * US;
 const PRESENCE_LENGTH_NS = 120 * US;
 const READ_ZERO_HOLD_NS = 30 * US;
-const COPY_TIME_NS = 10e6; // EEPROM write, 10 ms max
+const COPY_TIME_NS = 10e6; // upis u EEPROM, najviše 10 ms
 
 /**
- * The value a DS18B20 at its default 12-bit resolution reports for a temperature:
- * the nearest 1/16 C step, clamped to -55..125. E.g. 8.04 -> 8.0625 (out of 2-8 C!).
- * MicroPython prints these steps with "{:.2f}" exactly like JS toFixed(2) (checked on
- * the firmware), so reportedTemperature(t).toFixed(2) is what the serial monitor shows.
+ * Vrijednost koju DS18B20 pri zadanoj 12-bitnoj razlučivosti javlja za neku temperaturu:
+ * najbliži korak od 1/16 C, ograničen na -55..125. Npr. 8.04 -> 8.0625 (izvan 2-8 C!).
+ * MicroPython te korake ispisuje s "{:.2f}" točno kao JS toFixed(2) (provjereno na
+ * firmwareu), pa je reportedTemperature(t).toFixed(2) ono što prikazuje serijski monitor.
  */
 export function reportedTemperature(celsius: number): number {
   return Math.round(clampTemp(celsius) * 16) / 16;
 }
 
-/** Conversion time in ns for resolution codes 0..3 (9..12 bit). */
+/** Trajanje pretvorbe u ns za kodove razlučivosti 0..3 (9..12 bita). */
 const CONVERSION_NS = [93.75e6, 187.5e6, 375e6, 750e6];
 
 export interface DS18B20Options {
-  /** Initial temperature in deg C (default 20). */
+  /** Početna temperatura u deg C (zadano 20). */
   temperature?: number;
-  /** 6-byte serial number (ROM bytes 1..6). Default: a fresh one per instance. */
+  /** 6-bajtni serijski broj (ROM bajtovi 1..6). Zadano: novi za svaku instancu. */
   serial?: number[];
 }
 
 type Phase =
-  | { kind: 'idle' } // deselected or no reset yet: ignore everything until the next reset
+  | { kind: 'idle' } // nije odabran ili još nema reseta: ignoriraj sve do sljedećeg reseta
   | { kind: 'rx'; count: number; value: number; got: number; done: (value: number) => void }
   | { kind: 'tx'; bits: number[]; index: number; done: () => void }
-  | { kind: 'status'; bit: () => number }; // every read slot returns bit()
+  | { kind: 'status'; bit: () => number }; // svaki read slot vraća bit()
 
-/** All sensors sharing one pin, and the line level they produce together. */
+/** Svi senzori na istom pinu i razina linije koju zajedno daju. */
 class OneWireBus {
   readonly devices = new Set<DS18B20>();
   masterLow: boolean;
@@ -97,10 +97,10 @@ const buses = new Map<GPIOPin, OneWireBus>();
 let nextSerial = 1;
 
 export class DS18B20 {
-  /** 64-bit ROM code: family 0x28, 6-byte serial, CRC8. Byte 0 is sent first, LSB first. */
+  /** 64-bitni ROM kod: porodica 0x28, 6-bajtni serijski broj, CRC8. Bajt 0 ide prvi, LSB prvi. */
   readonly rom: Uint8Array;
 
-  /** True while this sensor is pulling DQ low. Read by the bus. */
+  /** True dok ovaj senzor vuče DQ nisko. Čita ga sabirnica. */
   pulling = false;
 
   private temp: number;
@@ -110,11 +110,11 @@ export class DS18B20 {
   private phase: Phase = { kind: 'idle' };
   private fallNs = 0;
 
-  // Scratchpad registers and EEPROM.
-  private tempRaw = 0x0550; // 85.0 C power-on value
+  // Registri scratchpada i EEPROM.
+  private tempRaw = 0x0550; // 85.0 C, vrijednost pri uključenju
   private th = 0x4b;
   private tl = 0x46;
-  private config = 0x7f; // 12-bit
+  private config = 0x7f; // 12 bita
   private eeprom = { th: 0x4b, tl: 0x46, config: 0x7f };
   private alarmFlag = false;
   private converting = false;
@@ -150,7 +150,7 @@ export class DS18B20 {
     bus.update();
   }
 
-  /** Temperature in deg C the sensor measures at its next conversion (clamped to -55..125). */
+  /** Temperatura u deg C koju senzor mjeri pri sljedećoj pretvorbi (ograničena na -55..125). */
   get temperature() {
     return this.temp;
   }
@@ -159,9 +159,9 @@ export class DS18B20 {
   }
 
   /**
-   * false: behaves like an absent sensor (no presence pulse, never pulls the line).
-   * Unplugging cuts the sensor's power, so plugging it back in is a power-on: the
-   * scratchpad returns to 85.0 C and TH/TL/config are reloaded from EEPROM, like the real chip.
+   * false: ponaša se kao da senzora nema (nema presence impulsa, nikad ne vuče liniju).
+   * Iskapčanjem senzor ostaje bez napajanja, pa je ponovno ukapčanje uključenje: scratchpad
+   * se vraća na 85.0 C, a TH/TL/config se ponovno učitavaju iz EEPROM-a, kao kod pravog čipa.
    */
   get connected() {
     return this.present;
@@ -187,7 +187,7 @@ export class DS18B20 {
     this.alarmFlag = false;
   }
 
-  /** Remove the sensor from the pin. If it was the last one, the line is left idle (high). */
+  /** Ukloni senzor s pina. Ako je bio zadnji, linija ostaje u mirovanju (visoko). */
   detach() {
     if (this.detached) return;
     this.detached = true;
@@ -199,7 +199,7 @@ export class DS18B20 {
     if (this.bus.devices.size === 0) this.bus.dispose();
   }
 
-  // ---------- line events (called by the bus) ----------
+  // ---------- događaji na liniji (poziva ih sabirnica) ----------
 
   /** @internal */
   masterFell() {
@@ -210,12 +210,12 @@ export class DS18B20 {
       this.lineStep = 'none';
       this.pulling = false;
     }
-    if (this.lineStep !== 'none') return; // presence pulse in progress
+    if (this.lineStep !== 'none') return; // presence impuls u tijeku
     const phase = this.phase;
     let bit = 1;
     if (phase.kind === 'tx') {
-      // The phase moves on at the end of the slot (masterRose), not here: the rising
-      // edge of this read slot must not be taken for a write slot of the next phase.
+      // Faza se mijenja na kraju slota (masterRose), a ne ovdje: uzlazni brid ovog
+      // read slota ne smije se protumačiti kao write slot sljedeće faze.
       bit = phase.bits[phase.index++];
     } else if (phase.kind === 'status') {
       bit = phase.bit();
@@ -266,7 +266,7 @@ export class DS18B20 {
     this.bus.update();
   }
 
-  // ---------- protocol ----------
+  // ---------- protokol ----------
 
   private reset() {
     this.lineAlarm.cancel();
@@ -300,7 +300,7 @@ export class DS18B20 {
       case 0xf0: // SEARCH ROM
         this.searchBit(0);
         break;
-      case 0xec: // ALARM SEARCH: only sensors with the alarm flag set take part
+      case 0xec: // ALARM SEARCH: sudjeluju samo senzori s postavljenom alarm zastavicom
         if (this.alarmFlag) this.searchBit(0);
         else this.idle();
         break;
@@ -343,7 +343,7 @@ export class DS18B20 {
         this.startConversion();
         this.phase = { kind: 'status', bit: () => (this.converting ? 0 : 1) };
         break;
-      case 0xbe: // READ SCRATCHPAD (the master may stop early with a reset)
+      case 0xbe: // READ SCRATCHPAD (master može ranije prekinuti resetom)
         this.send({ bytes: this.scratchpad() }, () => (this.phase = { kind: 'status', bit: () => 1 }));
         break;
       case 0x4e: // WRITE SCRATCHPAD: TH, TL, config
@@ -358,7 +358,7 @@ export class DS18B20 {
           });
         });
         break;
-      case 0x48: // COPY SCRATCHPAD to EEPROM
+      case 0x48: // COPY SCRATCHPAD u EEPROM
         this.eeprom = { th: this.th, tl: this.tl, config: this.config };
         this.copyDoneNs = this.clock.nanos + COPY_TIME_NS;
         this.phase = { kind: 'status', bit: () => (this.clock.nanos >= this.copyDoneNs ? 1 : 0) };
@@ -369,7 +369,7 @@ export class DS18B20 {
         this.config = this.eeprom.config;
         this.phase = { kind: 'status', bit: () => 1 };
         break;
-      case 0xb4: // READ POWER SUPPLY: externally powered
+      case 0xb4: // READ POWER SUPPLY: vanjsko napajanje
         this.phase = { kind: 'status', bit: () => 1 };
         break;
       default:
@@ -388,12 +388,12 @@ export class DS18B20 {
 
   private finishConversion() {
     this.converting = false;
-    // Quantise to the configured resolution (12 bit = 1/16 C, 9 bit = 1/2 C);
-    // undefined low bits at lower resolutions read as 0.
+    // Kvantiziraj na podešenu razlučivost (12 bita = 1/16 C, 9 bita = 1/2 C);
+    // nedefinirani niži bitovi pri manjim razlučivostima čitaju se kao 0.
     const step = 1 << (3 - this.resolutionCode);
     const sixteenths = Math.round((this.temp * 16) / step) * step;
     this.tempRaw = sixteenths & 0xffff;
-    const whole = sixteenths >> 4; // bits 11..4, floor for negatives like the chip
+    const whole = sixteenths >> 4; // bitovi 11..4, za negativne zaokružuje nadolje kao čip
     this.alarmFlag = whole >= toInt8(this.th) || whole <= toInt8(this.tl);
   }
 
