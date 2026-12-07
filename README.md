@@ -419,10 +419,11 @@ previous version and the run is marked red on GitHub's *Actions* tab.
 - **Timing**: simulated time is kept in step with real time in the browser. When the
   program sleeps, the clock jumps straight to the next timer event, so an idle Pico
   costs almost nothing. Tests skip the real-time pacing and run as fast as possible.
-- **Serial**: MicroPython's USB serial. One fix was needed: rp2040js's emulated USB
-  host answered every receive request at once with an empty packet, causing about
-  35,000 interrupts a second and holding the board at about 20 % speed. Ours waits
-  until there's input, like a real computer.
+- **Serial**: MicroPython's USB serial. rp2040js's emulated USB host used to answer
+  every receive request at once with an empty packet, causing about 35,000 interrupts
+  a second and holding the board at about 20 % speed. We fixed that upstream
+  ([wokwi/rp2040js#163](https://github.com/wokwi/rp2040js/pull/163), in rp2040js 1.4.3):
+  the host now waits until there's input, like a real computer.
 
 ---
 
