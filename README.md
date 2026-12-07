@@ -20,6 +20,7 @@ we added or changed clearly marked **[DODANO]** / **[PROMIJENJENO]**.
 - [Command cheat sheet](#command-cheat-sheet)
 - [Using the page](#using-the-page)
 - [Changing the circuit](#changing-the-circuit)
+- [Running in Wokwi](#running-in-wokwi)
 - [Publishing](#publishing)
 - [Troubleshooting](#troubleshooting)
 - [How it works](#how-it-works)
@@ -386,6 +387,21 @@ connected; only wire ends at the same pin are.
 
 ---
 
+## Running in Wokwi
+
+The same program runs in [Wokwi](https://wokwi.com) (checked on 7 Dec 2026 with its
+MicroPython 1.28 for Pico W: SD card, clock, sensor, button and alarm all behave the same).
+
+1. Open a new project: https://wokwi.com/projects/new/micropython-pi-pico-w
+2. Replace `main.py` with `project/main.py`.
+3. Replace `diagram.json` with **`wokwi/diagram.json`** (not `project/diagram.json`: the
+   wiring is the same, but Wokwi's Pico drawing has a different size).
+4. Add three files with the tab menu (▾ → *New file…*) and paste their contents:
+   `hladni_lanac.py`, `sdcard.py`, `ds1307.py`.
+5. Press ▶. Click the DS18B20 during the simulation to change the temperature.
+
+---
+
 ## Publishing
 
 Every push to `main` runs `.github/workflows/pages.yml`: install, build, typecheck,
@@ -437,6 +453,7 @@ previous version and the run is marked red on GitHub's *Actions* tab.
 | Path | What |
 |---|---|
 | `project/` | The MicroPython program and the wiring (`diagram.json`) |
+| `wokwi/diagram.json` | The same circuit laid out for Wokwi ([Running in Wokwi](#running-in-wokwi)) |
 | `docs/zahtjevi.md` | Requirements: Luka's plan plus our additions and changes, marked |
 | `src/board.ts` | The simulated Pico: firmware, timing, USB serial, fast-forward for tests |
 | `src/devices/` | Part models: DS18B20, microSD card (+ FAT16), DS1307 clock |
