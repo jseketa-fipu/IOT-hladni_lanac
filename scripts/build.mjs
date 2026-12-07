@@ -2,7 +2,7 @@
 // `--serve` starts a dev server with live reload: changes in src/ rebuild the bundle,
 // changes in project/ or public/ are copied into dist/, and the open page reloads
 // (and restarts the simulation if it was running).
-import { cpSync, mkdirSync, readdirSync, rmSync, statSync, watch, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, watch, writeFileSync } from 'node:fs';
 import * as esbuild from 'esbuild';
 
 const serve = process.argv.includes('--serve');
@@ -11,8 +11,35 @@ const serve = process.argv.includes('--serve');
 const projectFiles = () =>
   readdirSync('project').filter((name) => !name.startsWith('.') && statSync(`project/${name}`).isFile());
 
+const FLASH_START = 0x10000000;
+
+/**
+ * A UF2 file is 512-byte blocks that each carry 256 bytes of flash, so it is twice the
+ * size of what it holds. The page gets the flash contents alone (`.bin`); gaps read 0xFF,
+ * like erased flash. Tests and `npm run sim` keep using the original UF2 in public/firmware.
+ */
+function uf2ToFlashImage(uf2) {
+  const chunks = [];
+  let end = 0;
+  for (let off = 0; off + 512 <= uf2.length; off += 512) {
+    if (uf2.readUInt32LE(off + 8) & 1) continue; // "not main flash"
+    const address = uf2.readUInt32LE(off + 12) - FLASH_START;
+    const size = uf2.readUInt32LE(off + 16);
+    chunks.push([address, uf2.subarray(off + 32, off + 32 + size)]);
+    end = Math.max(end, address + size);
+  }
+  const image = Buffer.alloc(end, 0xff);
+  for (const [address, data] of chunks) data.copy(image, address);
+  return image;
+}
+
 function copyStatic() {
-  cpSync('public', 'dist', { recursive: true });
+  cpSync('public', 'dist', { recursive: true, filter: (src) => !src.endsWith('.uf2') });
+  mkdirSync('dist/firmware', { recursive: true });
+  for (const name of readdirSync('public/firmware').filter((n) => n.endsWith('.uf2'))) {
+    const out = `dist/firmware/${name.replace(/\.uf2$/, '.bin')}`;
+    if (!existsSync(out)) writeFileSync(out, uf2ToFlashImage(readFileSync(`public/firmware/${name}`)));
+  }
   rmSync('dist/project', { recursive: true, force: true });
   mkdirSync('dist/project', { recursive: true });
   const names = projectFiles();
@@ -48,7 +75,7 @@ const options = {
   external: ['fs', 'path', 'crypto'],
   target: 'es2022',
   outfile: 'dist/app.js',
-  sourcemap: true,
+  sourcemap: serve, // 1.1 MB; the published site doesn't need it
   minify: !serve,
   define: { __DEV__: JSON.stringify(serve) },
   plugins: [staticVersionPlugin],

@@ -134,6 +134,9 @@ npm run dev            # in one terminal
 node test/browser.mjs  # in another
 ```
 
+It looks for Chrome at the Windows default path; elsewhere set `CHROME=/path/to/chrome`,
+or use Firefox: `BROWSER=firefox CHROME=/usr/bin/firefox node test/browser.mjs`.
+
 ### Watch mode
 
 ```sh
@@ -409,6 +412,8 @@ previous version and the run is marked red on GitHub's *Actions* tab.
 - **CPU and chip**: [rp2040js](https://github.com/wokwi/rp2040js) emulates the RP2040
   (the Pico's chip) instruction by instruction, with its GPIO, timers, SPI, I²C and USB.
 - **Firmware**: the official MicroPython `.uf2` from micropython.org runs unmodified.
+  The published page gets the same bytes as a plain flash image (`.bin`): a UF2 file is
+  twice the size of the firmware it carries.
 - **Your files**: `project/` is packed into a LittleFS image
   ([littlefs-wasm](https://github.com/wokwi/littlefs-wasm)) where MicroPython expects
   its filesystem, so `main.py` runs at power-on, like in Wokwi.

@@ -33,6 +33,16 @@ export function loadUF2(image: Uint8Array, flash: Uint8Array) {
   }
 }
 
+/** Load firmware into the emulated flash: a UF2 file, or the flash contents themselves. */
+export function loadFirmware(image: Uint8Array, flash: Uint8Array) {
+  const view = new DataView(image.buffer, image.byteOffset, image.byteLength);
+  if (image.length >= 8 && view.getUint32(0, true) === UF2_MAGIC0 && view.getUint32(4, true) === UF2_MAGIC1) {
+    loadUF2(image, flash);
+  } else {
+    flash.set(image);
+  }
+}
+
 export class Board {
   readonly sim = new Simulator();
   readonly mcu = this.sim.rp2040;
@@ -59,7 +69,7 @@ export class Board {
   constructor(firmware: Uint8Array) {
     this.mcu.loadBootrom(bootromB1);
     this.mcu.logger = new ConsoleLogger(LogLevel.Error);
-    loadUF2(firmware, this.mcu.flash);
+    loadFirmware(firmware, this.mcu.flash);
 
     this.cdc = new USBCDC(this.mcu.usbCtrl);
     this.cdc.onDeviceConnected = () => this.connectedResolve();

@@ -2,7 +2,7 @@
 // Run, set the DS18B20 with its slider, see a measurement at that temperature, press the
 // button and see the summary, open the CSV from the SD card panel. Fails on any page error.
 // Usage: node test/browser.mjs [url]   (start `npm run dev` first)
-// Env: CHROME (path to Chrome), SHOT (screenshot path, default: system temp dir).
+// Env: CHROME (path to the browser), BROWSER (chrome or firefox), SHOT (screenshot path, default: system temp dir).
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
@@ -12,7 +12,8 @@ const chrome = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application
 const shot = process.env.SHOT ?? join(tmpdir(), 'pico-sim-browser.png');
 const TEMP = 6.5; // on the DS18B20's 1/16 C grid, so it prints exactly "6.50 C"
 
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
+// BROWSER=firefox CHROME=/usr/bin/firefox runs the same check in Firefox.
+const browser = await puppeteer.launch({ browser: process.env.BROWSER ?? 'chrome', executablePath: chrome, headless: true });
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 800 });
 const errors = [];

@@ -190,7 +190,7 @@ async function run() {
   let b: Board;
   try {
     const name = firmwareSelect.value;
-    if (!firmwareCache.has(name)) firmwareCache.set(name, await fetchBytes(`firmware/${name}`));
+    if (!firmwareCache.has(name)) firmwareCache.set(name, await fetchBytes(`firmware/${name.replace(/\.uf2$/, '.bin')}`));
     littlefsWasm ??= (await fetchBytes('littlefs.wasm')).buffer as ArrayBuffer;
     const boardFiles = files.filter((f) => f.name !== DIAGRAM);
     b = await Board.create(firmwareCache.get(name)!, boardKindFromFirmware(name), boardFiles, littlefsWasm);
