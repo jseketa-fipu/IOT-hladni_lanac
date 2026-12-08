@@ -97,7 +97,7 @@ Sustav smo testirali po scenarijima iz tablice i automatskim testovima. Scenarij
     [Sat na 23:58, ponoć], [dnevni sažetak jednak ručnom izračunu], [prošlo, vidi ispis dolje],
     [Bez SD kartice], [poruka, mjerenje i alarm rade], [prošlo],
   ),
-  caption: [Scenariji testiranja],
+  caption: [Scenariji iz plana testiranja],
 )
 
 #grid(
@@ -181,7 +181,7 @@ Za te testove izradili smo vlastiti simulator u pregledniku (pico-sim), s modeli
 
 = 5. Ograničenja
 
-- *Kašnjenje alarma.* Temperatura se provjerava svakih 10 s, a „dulje od 2 min” znači strogo više od 120 s. Alarm se zato pali 130 s nakon prvog mjerenja izvan raspona, odnosno 130–140 s nakon stvarne promjene temperature. Prekoračenje kraće od oko 2 min 10 s može proći bez alarma.
+- *Kašnjenje alarma.* Temperatura se provjerava svakih 10 s, a „dulje od 2 min” znači strogo više od 120 s. Alarm se zato pali 130 s nakon prvog mjerenja izvan raspona, odnosno 130–140 s nakon stvarne promjene temperature. Prekoračenje do 2 min 10 s prolazi bez alarma, a do 2 min 20 s može proći, ovisno o trenutku mjerenja.
 - *Razlučivost senzora.* DS18B20 mjeri u koracima od 1/16 °C, pa 8,04 °C očita kao 8,06 °C, što je već izvan raspona.
 - *SD kartica.* Mjerenja nastala dok kartice nema nisu zapisana na karticu, samo ispisana. Kartica u Wokwiju prazni se pri svakom pokretanju simulacije. Wokwijeva kartica ne odgovara na naredbu CMD16, pa smo u `sdcard.py` promijenili jedan redak: za SDHC kartice, koje uvijek imaju blokove od 512 bajtova, odgovor se ne zahtijeva.
 - *Sat.* U Wokwiju DS1307 pokazuje stvarno vrijeme i ne može se postaviti na 23:58, pa je test ponoći izveden u simulatoru pico-sim.

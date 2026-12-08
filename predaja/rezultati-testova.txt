@@ -1,5 +1,5 @@
 Nadzor hladnog lanca - rezultati automatskih testova
-Datum: 2026-12-07 20:01, kod: commit 5ca7650 + prijevod komentara i naziva testova
+Datum: 2026-12-07 20:01, kod: commit 376481d
 Pokretanje: npm test   (= npm run test:py && npm run test:sim)
 Sazetak: logika 45/45 proslo, simulacija 78/78 proslo
 

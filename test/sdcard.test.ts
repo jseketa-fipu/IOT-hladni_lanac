@@ -28,7 +28,7 @@ lines = ['vrijeme,temperatura']
 for i in range(300):
     lines.append('2026-11-25 10:%02d:%02d,%.2f' % (i // 60, i % 60, 4.0 + (i % 17) * 0.13))
 
-# append mode across several open/close cycles
+# dodavanje (append) kroz više otvaranja i zatvaranja
 for start in range(0, len(lines), 40):
     with open('/sd/mjerenja.csv', 'a') as f:
         for line in lines[start:start + 40]:
@@ -41,7 +41,7 @@ print('CSV_MATCH', got == expected, len(got))
 import hashlib, binascii
 print('CSV_SHA256', binascii.hexlify(hashlib.sha256(got.encode()).digest()).decode())
 
-# a file bigger than 4 KB in one write / one read: multi-block CMD25 / CMD18
+# datoteka veća od 4 KB jednim pisanjem / jednim čitanjem: više blokova, CMD25 / CMD18
 big = bytes((i * 7 + 3) & 0xFF for i in range(9000))
 with open('/sd/big.bin', 'wb') as f:
     f.write(big)
@@ -54,7 +54,7 @@ print('LISTDIR', sorted(os.listdir('/sd')))
 st = os.statvfs('/sd')
 print('STATVFS', st[0], st[2], st[3])
 
-# remount with a new SDCard object
+# ponovno montiranje s novim objektom SDCard
 os.umount('/sd')
 sd = mount()
 with open('/sd/mjerenja.csv') as f:

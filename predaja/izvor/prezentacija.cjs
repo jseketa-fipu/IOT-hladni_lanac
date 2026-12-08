@@ -141,7 +141,7 @@ s.addText('Logika alarma: tri stanja', { placeholder: 'title' });
   ['ALARM', 'neprekidno izvan dulje od 120 s', C.accent2],
 ].forEach(([name, desc, color], i) => {
   const x = 0.5 + i * 3.2;
-  const ink = i === 1 ? C.text1 : C.background1; // dark text on the yellow card
+  const ink = i === 1 ? C.text1 : C.background1; // tamna slova na žutoj kartici
   card(s, x, 1.45, 2.6, 1.35, color);
   text(s, name, { x, y: 1.6, w: 2.6, h: 0.5, fontSize: 18, bold: true, color: ink, align: 'center', fontFace: THEME.headFontFace });
   text(s, desc, { x: x + 0.15, y: 2.12, w: 2.3, h: 0.55, fontSize: 12, color: ink, align: 'center' });
@@ -182,14 +182,14 @@ s.addImage({ path: IMG('1-normalan-rad.jpg'), x: 0.5, y: 1.3, w: 3.0, h: 2.54, a
 s.addImage({ path: IMG('2-alarm.jpg'), x: 3.7, y: 1.3, w: 3.0, h: 2.54, altText: 'Alarm nakon 2 min 10 s, LED svijetli' });
 text(s, 'Normalan rad: redak svakih 10 s', { x: 0.5, y: 3.9, w: 3.0, h: 0.3, fontSize: 11, color: C.accent5 });
 text(s, 'Alarm nakon 2 min 10 s, LED svijetli', { x: 3.7, y: 3.9, w: 3.0, h: 0.3, fontSize: 11, color: C.accent5 });
-[['10', 'scenarija, svi prošli', C.accent1], ['45', 'testova logike', C.accent3], ['78', 'testova u emulatoru', C.accent2]].forEach(([big, small, color], i) => {
+[['10', 'scenarija iz plana, svi prošli', C.accent1], ['45', 'testova logike', C.accent3], ['78', 'testova u emulatoru', C.accent2]].forEach(([big, small, color], i) => {
   const y = 1.3 + i * 0.9;
   card(s, 6.95, y, 2.55, 0.78);
   text(s, big, { x: 7.1, y, w: 0.85, h: 0.78, fontSize: 28, bold: true, color, valign: 'middle', fontFace: THEME.headFontFace });
   text(s, small, { x: 7.95, y, w: 1.5, h: 0.78, fontSize: 12, valign: 'middle' });
 });
 text(s, 'Rubni slučajevi u automatskim testovima: kartica izvađena pa vraćena, senzor priključen kasnije, sat vraćen unatrag, rad bez sata.', { x: 0.5, y: 4.35, w: 9.0, h: 0.7, fontSize: 14 });
-s.addNotes('Scenariji: normalan rad, kratko i dugo prekoračenje, ispod raspona, potvrda alarma, povratak, granice, tipkalo, ponoć, rad bez kartice.');
+s.addNotes('Deset scenarija iz plana testiranja (u Wokwiju i u pico-simu): normalan rad, kratko i dugo prekoračenje, ispod raspona, potvrda alarma, povratak, granice, tipkalo, ponoć, rad bez kartice. Sljedeći slajd: 20 scenarija koji se izvode automatski.');
 
 // 9 ─ scenariji u automatskim testovima
 s = pres.addSlide({ masterName: 'Sadrzaj', sectionTitle: 'Rezultati' });

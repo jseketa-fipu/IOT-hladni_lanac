@@ -28,5 +28,8 @@ if [ "$1" = "--testovi" ]; then
     echo "===== 2. Testovi u simulaciji: main.py na MicroPythonu u emulatoru mikrokontrolera RP2040 (npm run test:sim) ====="
     NO_COLOR=1 node --import tsx --test --test-reporter=spec "test/**/*.test.ts" 2>&1
   } > predaja/rezultati-testova.txt
+  # redak sažetka ispod zaglavlja, iz brojki koje su ispisali sami testovi
+  f=predaja/rezultati-testova.txt
+  sed -i "3a Sazetak: logika $(grep -c ' \.\.\. ok$' $f)/$(sed -n 's/^Ran \([0-9]*\) tests.*/\1/p' $f) proslo, simulacija $(sed -n 's/^ℹ pass //p' $f)/$(sed -n 's/^ℹ tests //p' $f) proslo" $f
 fi
 echo "gotovo: predaja/"
