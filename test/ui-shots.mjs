@@ -17,6 +17,7 @@ const sizes = [
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
 const errors = [];
 try {
+  // Stranica je uvijek svijetla; 'dark' provjerava da tamni način sustava to ne mijenja.
   for (const scheme of ['light', 'dark']) {
     const page = await browser.newPage();
     page.on('pageerror', (e) => errors.push(`${scheme}: ${e.message}`));

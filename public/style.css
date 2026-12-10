@@ -13,25 +13,8 @@
   --warn-border: #e7c35a;
   --warn-text: #6b4d00;
   --bad: #c2372b;
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14181e;
-    --panel: #1b2027;
-    --text: #e3e8ef;
-    --muted: #93a0b2;
-    --border: #2c333d;
-    --accent: #5b8ff0;
-    --code-bg: #171b21;
-    --serial-bg: #0c0f13;
-    --card: #20262e;
-    --warn-bg: #3a3017;
-    --warn-border: #8a6d1f;
-    --warn-text: #f2d98a;
-    --bad: #ff7b6e;
-  }
+  /* Uvijek svijetla tema, i kad je sustav ili preglednik u tamnom načinu. */
+  color-scheme: only light;
 }
 
 * {
@@ -251,23 +234,6 @@ textarea {
 
 .wire-end {
   fill: #555;
-}
-
-/* Tamna tema: svijetli obrub drži crne (GND) žice vidljivima na tamnoj pločici. */
-@media (prefers-color-scheme: dark) {
-  .wire-shadow {
-    stroke: #ffffff59;
-    stroke-width: 4.2;
-  }
-
-  .wire-end {
-    fill: #9aa3ad;
-  }
-
-  /* Crno kućište TO-92 izgubilo bi se na tamnoj pločici. */
-  .ds18b20-body {
-    stroke: #8b95a1;
-  }
 }
 
 .pico-label {
