@@ -311,7 +311,8 @@ vremena; nakon toga minute simuliranog vremena traju sekunde.
     do 125 °C; makni kvačicu *connected* da iskopčaš senzor. Pravi senzor mjeri u koracima
     od 1/16 °C, pa oznaka u sklopu pokazuje što će javiti: upišeš 8,04, a on javlja
     **8,06**, što je već izvan 2–8 °C. Ploča na to upozori kad se dogodi.
-  - **DS1307 clock**: trenutni datum i vrijeme sata. Odaberi novi i pritisni **Set**, ili
+  - **DS1307 clock**: trenutni datum i vrijeme sata, u europskom zapisu (`DD.MM.GGGG HH:MM:SS`,
+    24 sata). Upiši novi i pritisni **Set**, ili
     **Jump to 23:58:00** da dvije minute kasnije vidiš dnevni sažetak u ponoć. Kao pravi
     čip s baterijom, sat broji i između pokretanja, a pamti samo godine 2000–2099.
     Vraćanje sata *unatrag* (npr. dva pritiska na Jump) ne zatvara dan dvaput: program

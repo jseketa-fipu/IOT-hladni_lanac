@@ -154,7 +154,7 @@ stage.addEventListener('part-select', (e) => {
   );
   if (!card) return;
   card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  card.querySelector<HTMLElement>('input[type=number], input[type=datetime-local], input[type=checkbox]')?.focus({ preventScroll: true });
+  card.querySelector<HTMLElement>('input[type=number], input.rtc-input, input[type=checkbox]')?.focus({ preventScroll: true });
   card.classList.remove('flash');
   void card.offsetWidth; // ponovno pokreće animaciju isticanja
   card.classList.add('flash');

@@ -20,9 +20,27 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEle
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
-/** "2026-11-17 23:58:00" iz Datea čija su UTC polja zapravo polja sata. */
+/**
+ * "17.11.2026 23:58:00" iz Datea čija su UTC polja zapravo polja sata. Europski zapis (dan,
+ * mjesec, godina i 24 sata), neovisno o jeziku preglednika.
+ */
 const rtcText = (d: Date) =>
-  `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  `${pad(d.getUTCDate())}.${pad(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+
+const RTC_FORMAT = 'DD.MM.YYYY HH:MM:SS';
+
+/** Čita "17.11.2026 23:58" ili "...:00"; vraća undefined ako tekst nije ispravan datum i vrijeme. */
+function parseRtcText(text: string): Date | undefined {
+  const m = /^\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})\.?\s+(\d{1,2}):(\d\d)(?::(\d\d))?\s*$/.exec(text);
+  if (!m) return undefined;
+  const [day, month, year, hour, minute, second] = [+m[1], +m[2], +m[3], +m[4], +m[5], +(m[6] ?? 0)];
+  const d = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  // Date.UTC prelijeva (31.02. postaje 03.03., 25 h postaje sutra): takav unos nije ispravan.
+  const same =
+    d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day &&
+    d.getUTCHours() === hour && d.getUTCMinutes() === minute && d.getUTCSeconds() === second;
+  return same ? d : undefined;
+}
 /** 4.5 -> '4.5', 8.05 -> '8.05', 8.0625 -> '8.06': korisnikov broj, bez šuma pomičnog zareza. */
 const trimmed = (t: number) => String(Number(t.toFixed(2)));
 
@@ -204,7 +222,9 @@ export class Controls {
     const pins = s.pinsOf(id);
     const clock = h('div', { class: 'rtc-time' });
     const note = h('div', { class: 'muted small' });
-    const input = h('input', { type: 'datetime-local', step: '1', ariaLabel: `${id} new date and time` });
+    // Obično tekstualno polje, a ne datetime-local: ono se prikazuje po jeziku preglednika
+    // (u američkom kao mjesec/dan/godina s AM/PM).
+    const input = h('input', { type: 'text', class: 'rtc-input', placeholder: RTC_FORMAT, title: RTC_FORMAT, ariaLabel: `${id} new date and time (${RTC_FORMAT})` });
     const set = h('button', { textContent: 'Set', type: 'button' });
     const jump = h('button', { textContent: 'Jump to 23:58:00', type: 'button', title: 'Two minutes before midnight: watch the daily summary' });
     const error = h('div', { class: 'error small' });
@@ -218,14 +238,16 @@ export class Controls {
       tick();
     };
     set.onclick = () => {
-      // datetime-local daje "2026-11-17T23:58" ili "...:00": čitaj to kao polja sata (UTC).
-      const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?/.exec(input.value);
-      if (!m) {
-        error.textContent = 'Pick a date and time first';
+      const date = parseRtcText(input.value);
+      if (!date) {
+        error.textContent = `Enter the date and time as ${RTC_FORMAT}, e.g. 25.11.2026 23:58:00`;
         return;
       }
-      apply(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0))));
+      apply(date);
     };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') set.click();
+    });
     jump.onclick = () => {
       const now = s.rtcTime(id);
       apply(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 58, 0)));
@@ -234,7 +256,8 @@ export class Controls {
       const now = s.rtcTime(id);
       clock.textContent = rtcText(now);
       note.textContent = s.rtcs.has(id) ? 'running (simulated time)' : 'battery backed; the program reads it after Run';
-      if (!input.value) input.value = rtcText(now).replace(' ', 'T');
+      // Prazno polje puni se trenutnim vremenom, ali ne dok korisnik u njega piše.
+      if (!input.value && document.activeElement !== input) input.value = rtcText(now);
     };
     this.timers.push(window.setInterval(tick, 250));
     tick();

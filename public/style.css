@@ -455,7 +455,7 @@ textarea {
 }
 
 .part-card input[type='number'],
-.part-card input[type='datetime-local'] {
+.part-card input.rtc-input {
   padding: 3px 6px;
   border: 1px solid var(--border);
   border-radius: 5px;
@@ -498,7 +498,8 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
-.row input[type='datetime-local'] {
+.row input.rtc-input {
+  min-width: 0;
   flex: 1;
 }
 
