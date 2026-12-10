@@ -91,7 +91,7 @@ Sustav smo testirali po scenarijima iz tablice i automatskim testovima. Scenarij
     [10 °C dulje od 2 min], [alarm i LED], [prošlo: alarm 2 min 10 s nakon prvog mjerenja izvan raspona (slika 3)],
     [0 °C dulje od 2 min], [alarm i LED], [prošlo],
     [Pritisak tijekom alarma], [LED se gasi, ispis sažetka], [prošlo (slika 4)],
-    [Povratak na 5 °C], [poruka s trajanjem, LED ugašena], [prošlo: „ukupno izvan raspona 3 min 0 s”],
+    [Povratak na 5 °C], [poruka s trajanjem, LED ugašena], [prošlo: „ukupno izvan raspona 2 min 50 s”],
     [Granice 2,0 i 8,0 °C], [u rasponu], [prošlo],
     [Tipkalo u normalnom radu], [jedan ispis po pritisku], [prošlo (slika 5)],
     [Sat na 23:58, ponoć], [dnevni sažetak jednak ručnom izračunu], [prošlo, vidi ispis dolje],

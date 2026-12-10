@@ -399,7 +399,7 @@ nisu spojene; spojeni su samo krajevi žica na istom pinu.
 
 ## Pokretanje u Wokwiju
 
-Isti program radi i u [Wokwiju](https://wokwi.com) (provjereno 7. 12. 2026. s njegovim
+Isti program radi i u [Wokwiju](https://wokwi.com) (provjereno 10. 12. 2026. s njegovim
 MicroPythonom 1.28 za Pico W: SD kartica, sat, senzor, tipkalo i alarm ponašaju se jednako).
 Naš projekt: https://wokwi.com/projects/482770411713910785
 
