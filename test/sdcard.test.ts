@@ -26,7 +26,7 @@ print('SECTORS', sd.sectors)
 
 lines = ['vrijeme,temperatura']
 for i in range(300):
-    lines.append('2026-11-25 10:%02d:%02d,%.2f' % (i // 60, i % 60, 4.0 + (i % 17) * 0.13))
+    lines.append('25.11.2026 10:%02d:%02d,%.2f' % (i // 60, i % 60, 4.0 + (i % 17) * 0.13))
 
 # dodavanje (append) kroz više otvaranja i zatvaranja
 for start in range(0, len(lines), 40):
@@ -107,8 +107,8 @@ test('MicroPython montira SD karticu, piše i čita datoteke; računalo ih zatim
   const lines = text.split('\n');
   assert.equal(lines[0], 'vrijeme,temperatura');
   assert.equal(lines.length, 302); // zaglavlje + 300 + završni ''
-  assert.equal(lines[1], '2026-11-25 10:00:00,4.00');
-  assert.equal(lines[300], '2026-11-25 10:04:59,5.30');
+  assert.equal(lines[1], '25.11.2026 10:00:00,4.00');
+  assert.equal(lines[300], '25.11.2026 10:04:59,5.30');
   const big = files.find((f) => f.name === 'big.bin')!;
   assert.equal(big.size, 9000);
   assert.ok(big.data.every((b, i) => b === ((i * 7 + 3) & 0xff)));

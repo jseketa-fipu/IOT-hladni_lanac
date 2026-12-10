@@ -115,11 +115,13 @@ export class Run {
   }
 }
 
-/** '2026-11-17 10:00:01' + sekunde, u istom formatu (UTC polja = polja sata). */
+/** '17.11.2026 10:00:01' + sekunde, u istom formatu (UTC polja = polja sata). */
 export function addSeconds(time: string, s: number): string {
-  const d = new Date(time.replace(' ', 'T') + 'Z');
-  d.setUTCSeconds(d.getUTCSeconds() + s);
-  return d.toISOString().slice(0, 19).replace('T', ' ');
+  const m = /^(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d):(\d\d)$/.exec(time);
+  assert.ok(m, `vrijeme nije u obliku DD.MM.GGGG HH:MM:SS: ${time}`);
+  const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6] + s));
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
 }
 
 /** Redak CSV-a koji program zapisuje za redak mjerenja. */

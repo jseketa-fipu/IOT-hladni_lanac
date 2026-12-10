@@ -4,7 +4,7 @@
 //
 //   npm run sim -- --for 3m --temp 10
 //   npm run sim -- --temp 5 --at 30s temp=10 --at 3m30s temp=5 --at 4m press --for 5m
-//   npm run sim -- --rtc "2026-11-25 23:58:00" --for 4m
+//   npm run sim -- --rtc "25.11.2026 23:58:00" --for 4m
 //   npm run sim -- scenario.json [more flags]
 //
 // Datoteka scenarija je JSON s istim opcijama kao u naredbenom retku (vidi USAGE niže);
@@ -22,7 +22,8 @@ Runs project/*.py with project/diagram.json on the simulated Pico (fast-forward)
 
 Initial conditions (before power-on):
   --temp <C> | <id>=<C>     DS18B20 temperature (default: diagram attrs.temperature)
-  --rtc "YYYY-MM-DD HH:MM:SS"   DS1307 start time (default 2026-11-17 10:00:00)
+  --rtc "DD.MM.YYYY HH:MM:SS"   DS1307 start time (default 17.11.2026 10:00:00;
+                            "YYYY-MM-DD HH:MM:SS" is accepted too)
   --sd in|out               microSD card inserted (default in)
   --sensor on|off           DS18B20 connected (default on)
   --firmware picow|pico     MicroPython build (default picow)
@@ -31,7 +32,7 @@ Timeline:
   --at <time> <action> [<action>...]   do actions at a simulated time, e.g. --at 30s temp=10
   Actions:  temp=<C>  temp:<id>=<C>   sensor=off|on   sd=out|in
             press  press:<button>  (300 ms)    hold:<button>=<duration>  hold=<duration>
-            rtc="YYYY-MM-DD HH:MM:SS"   send="text"  (serial input; \\r \\n \\x03 escapes)
+            rtc="DD.MM.YYYY HH:MM:SS"   send="text"  (serial input; \\r \\n \\x03 escapes)
 
 Run and checks:
   --for <duration>          total simulated time (default: last action + 30s, at least 1m)
@@ -49,7 +50,7 @@ Scenario file (JSON): { "temp": 5, "rtc": "...", "sd": "in", "sensor": "on", "fi
   "timeline": [ { "at": "30s", "do": "temp=10" }, { "at": "4m", "do": ["press"] } ] }`;
 
 /** Prikazuje se nakon pogreške u naredbenom retku (cijeli tekst daje --help). */
-const SHORT_USAGE = `Usage: npm run sim -- [scenario.json] [--temp C] [--rtc "YYYY-MM-DD HH:MM:SS"] [--sd in|out]
+const SHORT_USAGE = `Usage: npm run sim -- [scenario.json] [--temp C] [--rtc "DD.MM.YYYY HH:MM:SS"] [--sd in|out]
          [--at <time> <action>...] [--for <time>] [--until text] [--expect text]
          [--expect-led id=on|off] [--quiet] [--sd-dump dir] [--realtime]
 Run "npm run sim -- --help" for all options and actions.`;
@@ -71,16 +72,26 @@ function parseDuration(text: string): number {
   return ms;
 }
 
-/** "2026-11-25 23:58:00" -> Date čija su UTC polja jednaka poljima sata. */
+/**
+ * "25.11.2026 23:58:00" -> Date čija su UTC polja jednaka poljima sata. Prihvaća i stariji
+ * zapis "2026-11-25 23:58:00", da postojeći scenariji rade dalje.
+ */
 function parseRtc(text: string): Date {
-  const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?$/.exec(text.trim());
-  if (!m) throw new UsageError(`bad RTC time "${text}" (use "YYYY-MM-DD HH:MM:SS")`);
-  const [y, mo, d, h, mi, s = '0'] = m.slice(1).map((v) => v ?? '0');
+  const eu = /^(\d{1,2})\.(\d{1,2})\.(\d{4})\.? (\d{1,2}):(\d\d)(?::(\d\d))?$/.exec(text.trim());
+  const iso = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?$/.exec(text.trim());
+  if (!eu && !iso) throw new UsageError(`bad RTC time "${text}" (use "DD.MM.YYYY HH:MM:SS")`);
+  const [y, mo, d, h, mi, s] = eu ? [eu[3], eu[2], eu[1], eu[4], eu[5], eu[6] ?? '0'] : iso!.slice(1).map((v) => v ?? '0');
   const date = new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s));
-  // Odbija 2026-02-30 i slično (Date bi ih prebacio u idući mjesec) i godine koje DS1307 ne podržava.
+  // Odbija 30.02.2026 i slično (Date bi ih prebacio u idući mjesec) i godine koje DS1307 ne podržava.
   if (date.getUTCDate() !== +d || date.getUTCHours() !== +h || +mi > 59 || +s > 59) throw new UsageError(`bad RTC time "${text}"`);
   if (+y < 2000 || +y > 2099) throw new UsageError(`RTC time "${text}": the DS1307 holds years 2000-2099`);
   return date;
+}
+
+/** Date čija su UTC polja polja sata -> "25.11.2026 23:58:00", kao u ispisu programa. */
+function rtcText(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
 }
 
 function parseTemp(text: string): number {
@@ -429,7 +440,7 @@ async function main() {
   say(`simulated ${formatDuration(board.simMs)} in ${formatDuration(wallMs)} wall time (${(board.simMs / wallMs).toFixed(1)}x)` +
     (stoppedByUntil ? `, stopped at "${o.until}"` : ''));
   if (o.until !== undefined && !stoppedByUntil) failures.push(`--until "${o.until}" was not printed within ${formatDuration(forMs)}`);
-  say(`RTC now: ${system.rtcIds.map((id) => `${id} ${system.rtcTime(id).toISOString().slice(0, 19).replace('T', ' ')}`).join(', ') || 'none'}`);
+  say(`RTC now: ${system.rtcIds.map((id) => `${id} ${rtcText(system.rtcTime(id))}`).join(', ') || 'none'}`);
   say(`LEDs: ${[...system.leds].map(([id, lit]) => `${id} ${lit ? red('ON') : 'off'}`).join(', ') || 'none'}`);
 
   const measurements = out.match(/\[MJERENJE\]/g)?.length ?? 0;

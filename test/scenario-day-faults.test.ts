@@ -19,7 +19,7 @@ function pressButton(run: Run) {
 
 describe('scenarij: dnevni sažetak', () => {
   test('preko ponoći: točan sažetak dana ispisan i zapisan u sazetak.csv; novi dan počinje ispočetka', async () => {
-    // Očitanja u 23:55:01, :11, ... -> 30 očitanja na dan 2026-11-17 (do 23:59:51).
+    // Očitanja u 23:55:01, :11, ... -> 30 očitanja na dan 17\.11\.2026 (do 23:59:51).
     // Očitanja 1-6 na 5 C, od očitanja 7 (23:56:01) nadalje 10 C; alarm na očitanju 20 (23:58:11).
     // Dan: min 5, max 10, prosjek (6*5 + 24*10) / 30 = 9.00, 24 očitanja izvan raspona
     // (svako broji 10 s prije sebe) = 240 s, 1 alarm, 0 neuspjelih očitanja.
@@ -29,10 +29,10 @@ describe('scenarij: dnevni sažetak', () => {
     run.waitMeasurements(33);
 
     const ms = run.measurements();
-    assert.equal(ms[0].time, '2026-11-17 23:55:01');
+    assert.equal(ms[0].time, '17.11.2026 23:55:01');
     ms.forEach((m, i) => assert.equal(m.time, addSeconds(ms[0].time, 10 * i)));
-    assert.equal(ms[29].time, '2026-11-17 23:59:51');
-    assert.equal(ms[30].time, '2026-11-18 00:00:01');
+    assert.equal(ms[29].time, '17.11.2026 23:59:51');
+    assert.equal(ms[30].time, '18.11.2026 00:00:01');
     assert.equal(ms[19].state, 'ALARM');
     assert.deepEqual(run.find('[ALARM] ').map((l) => l.text), [
       '[ALARM] temperatura 10.00 C izvan raspona 2.0-8.0 C vec 2 min 10 s',
@@ -40,12 +40,12 @@ describe('scenarij: dnevni sažetak', () => {
 
     const daily = run.find('[DNEVNI SAZETAK]');
     assert.deepEqual(daily.map((l) => l.text), [
-      '[DNEVNI SAZETAK] 2026-11-17: mjerenja 30, min 5.00 C, max 10.00 C, prosjek 9.00 C, izvan raspona 4 min 0 s, alarma 1, neuspjelih 0',
+      '[DNEVNI SAZETAK] 17.11.2026: mjerenja 30, min 5.00 C, max 10.00 C, prosjek 9.00 C, izvan raspona 4 min 0 s, alarma 1, neuspjelih 0',
     ]);
     // ispisuje se pri prvom očitanju novog dana, prije njegova retka
     const idx = run.lines.findIndex((l) => l.text.startsWith('[DNEVNI SAZETAK]'));
-    assert.match(run.lines[idx + 1].text, /^\[MJERENJE\] 2026-11-18 00:00:01 \| 10\.00 C \| ALARM$/);
-    assert.equal(run.card('sazetak.csv'), `${SUMMARY_HEADER}\n2026-11-17,30,5.00,10.00,9.00,240,1,0\n`);
+    assert.match(run.lines[idx + 1].text, /^\[MJERENJE\] 18\.11\.2026 00:00:01 \| 10\.00 C \| ALARM$/);
+    assert.equal(run.card('sazetak.csv'), `${SUMMARY_HEADER}\n17.11.2026,30,5.00,10.00,9.00,240,1,0\n`);
     assert.equal(run.card('hladnjaca.csv'), [HEADER, ...ms.map(csvRow)].join('\n') + '\n');
 
     // Novi dan: zasad 3 očitanja, sva na 10 C dok alarm još traje (ne broji se ponovno).
@@ -53,7 +53,7 @@ describe('scenarij: dnevni sažetak', () => {
     assert.deepEqual(lines.slice(0, 3), [
       '[TIPKALO] pritisak',
       '[POTVRDA] alarm potvrden, LED ugasena do novog prekoracenja',
-      '[SAZETAK] 2026-11-18: mjerenja 3, min 10.00 C, max 10.00 C, prosjek 10.00 C, izvan raspona 0 min 30 s, alarma 0, neuspjelih 0',
+      '[SAZETAK] 18.11.2026: mjerenja 3, min 10.00 C, max 10.00 C, prosjek 10.00 C, izvan raspona 0 min 30 s, alarma 0, neuspjelih 0',
     ]);
     assert.equal(run.led, false);
     run.noTraceback();
@@ -88,7 +88,7 @@ describe('scenarij: kvarovi', () => {
     const lines = pressButton(run);
     assert.equal(
       lines[1],
-      '[SAZETAK] 2026-11-17: mjerenja 4, min 5.00 C, max 6.00 C, prosjek 5.50 C, izvan raspona 0 min 0 s, alarma 0, neuspjelih 3',
+      '[SAZETAK] 17.11.2026: mjerenja 4, min 5.00 C, max 6.00 C, prosjek 5.50 C, izvan raspona 0 min 0 s, alarma 0, neuspjelih 3',
     );
     run.noTraceback();
   });
@@ -184,12 +184,12 @@ describe('scenarij: kvarovi', () => {
     run.system.setRtcTime('rtc1', new Date(Date.UTC(2026, 10, 17, 23, 58, 0))); // npr. opet pritisnuto "Jump to 23:58"
     run.waitMeasurements(4 + 14); // drugi put prelazi ponoć
 
-    assert.deepEqual(run.find('[DNEVNI SAZETAK]').map((l) => l.text.slice(0, 28)), ['[DNEVNI SAZETAK] 2026-11-17:']);
+    assert.deepEqual(run.find('[DNEVNI SAZETAK]').map((l) => l.text.slice(0, 28)), ['[DNEVNI SAZETAK] 17.11.2026:']);
     assert.deepEqual(run.find('[RTC] sat je vracen').map((l) => l.text), [
-      '[RTC] sat je vracen unatrag (2026-11-17), dnevni sazetak i dalje vodi dan 2026-11-18',
+      '[RTC] sat je vracen unatrag (17.11.2026), dnevni sazetak i dalje vodi dan 18.11.2026',
     ]);
     const rows = run.card('sazetak.csv')!.trim().split('\n').slice(1);
-    assert.deepEqual(rows.map((r) => r.split(',')[0]), ['2026-11-17'], 'no duplicate day rows');
+    assert.deepEqual(rows.map((r) => r.split(',')[0]), ['17.11.2026'], 'no duplicate day rows');
     run.noTraceback();
   });
 

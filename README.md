@@ -186,7 +186,7 @@ npm run sim -- --temp 10 --for 2m30s --expect "[ALARM]" --expect-led led1=on
 npm run sim -- --temp 5 --at 30s temp=10 --at 3m30s temp=5 --at 4m press --for 5m
 
 # 4. Dnevni sažetak u ponoć (sat kreće od 23:58)
-npm run sim -- --rtc "2026-11-25 23:58:00" --for 3m --expect "[DNEVNI SAZETAK]"
+npm run sim -- --rtc "25.11.2026 23:58:00" --for 3m --expect "[DNEVNI SAZETAK]"
 
 # 5. Bez SD kartice: program to javi i mjeri dalje
 npm run sim -- --sd out --for 30s --expect "kartica nije dostupna"
@@ -195,11 +195,11 @@ npm run sim -- --sd out --for 30s --expect "kartica nije dostupna"
 Kako izgleda (primjer 3, srednji dio izrezan):
 
 ```text
-00:00:00.670  [RTC] sat: 2026-11-17 10:00:00
+00:00:00.670  [RTC] sat: 17.11.2026 10:00:00
 00:00:00.694  [SENZOR] pronaden DS18B20 (2801005e1d0000be)
-00:00:21.495  [MJERENJE] 2026-11-17 10:00:21 | 5.00 C | U_RASPONU
+00:00:21.495  [MJERENJE] 17.11.2026 10:00:21 | 5.00 C | U_RASPONU
 00:00:30.000  >> temp=10
-00:00:31.490  [MJERENJE] 2026-11-17 10:00:31 | 10.00 C | ODBROJAVANJE
+00:00:31.490  [MJERENJE] 17.11.2026 10:00:31 | 10.00 C | ODBROJAVANJE
 ...
 00:02:41.472  [ALARM] temperatura 10.00 C izvan raspona 2.0-8.0 C vec 2 min 10 s
 ...
@@ -207,12 +207,12 @@ Kako izgleda (primjer 3, srednji dio izrezan):
 00:03:31.473  [ALARM KRAJ] temperatura 5.00 C ponovno u rasponu, ukupno izvan raspona 3 min 0 s
 00:04:00.000  >> press
 00:04:00.007  [TIPKALO] pritisak
-00:04:00.008  [SAZETAK] 2026-11-17: mjerenja 24, min 5.00 C, max 10.00 C, prosjek 8.75 C, izvan raspona 3 min 0 s, alarma 1, neuspjelih 0
+00:04:00.008  [SAZETAK] 17.11.2026: mjerenja 24, min 5.00 C, max 10.00 C, prosjek 8.75 C, izvan raspona 3 min 0 s, alarma 1, neuspjelih 0
 ...
 
 ---- summary ----
 simulated 5 min 0 s in 13.3 s wall time (22.5x)
-RTC now: rtc1 2026-11-17 10:05:00
+RTC now: rtc1 17.11.2026 10:05:00
 LEDs: led1 off
 measurements: 30
 alarm messages (2):
@@ -220,9 +220,9 @@ alarm messages (2):
   [ALARM KRAJ] temperatura 5.00 C ponovno u rasponu, ukupno izvan raspona 3 min 0 s
 SD sd1 (inserted)
   hladnjaca.csv  1122 B
-    2026-11-17 10:04:31,5.00,U_RASPONU
-    2026-11-17 10:04:41,5.00,U_RASPONU
-    2026-11-17 10:04:51,5.00,U_RASPONU
+    17.11.2026 10:04:31,5.00,U_RASPONU
+    17.11.2026 10:04:41,5.00,U_RASPONU
+    17.11.2026 10:04:51,5.00,U_RASPONU
 ```
 
 Retci koji počinju s `>>` su tvoje radnje. U terminalu su alarmi i greške crveni, a sažeci
@@ -238,11 +238,12 @@ su simulirano vrijeme od uključenja, npr. `500ms`, `30s`, `3m30s`, `1h`):
 | `hold:btn1=2s` | drži tipkalo pritisnuto neko vrijeme |
 | `sensor=off` / `sensor=on` | iskopčaj senzor / ponovno ga priključi |
 | `sd=out` / `sd=in` | izvadi SD karticu / vrati je |
-| `rtc="2026-11-25 23:58:00"` | namjesti sat DS1307 |
+| `rtc="25.11.2026 23:58:00"` | namjesti sat DS1307 |
 | `send="tekst"` | upiši u serijski ulaz (rade `\r`, `\n`, `\x03` = Ctrl+C) |
 
 **Opcije:** `--temp`, `--rtc`, `--sd in|out`, `--sensor on|off` postavljaju početne uvjete
-(sat kreće od 2026-11-17 10:00:00 ako ne zadaš `--rtc`, pa su pokretanja ponovljiva).
+(sat kreće od 17.11.2026 10:00:00 ako ne zadaš `--rtc`, pa su pokretanja ponovljiva;
+`--rtc` prima i stariji zapis `2026-11-25 23:58:00`).
 `--for` je ukupno trajanje (zadano: zadnja radnja + 30 s, najmanje 1 minuta).
 `--until "tekst"` zaustavlja čim se tekst ispiše. `--expect "tekst"` (može više puta) i
 `--expect-led led1=on|off` pretvaraju pokretanje u provjeru: završava s

@@ -93,7 +93,7 @@ def procitaj_vrijeme(od_pokretanja_ms):
 
 
 def trenutno_vrijeme():
-    """Tekst npr. '2026-11-17 14:05:30' (ili '+00:01:30' bez RTC-a)."""
+    """Tekst npr. '17.11.2026 14:05:30' (ili '+00:01:30' bez RTC-a)."""
     return procitaj_vrijeme(uptime_ms())[0]
 
 

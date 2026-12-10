@@ -140,6 +140,7 @@ U `hladni_lanac.py` su: `NadzorAlarma`, `Sazetak`, `Tipkalo`, `valjano_ocitanje`
 
 **DS1307 RTC** – spojen na I²C0 (GP8/GP9), driver `ds1307.py` dodan u projekt kao i `sdcard.py` jer ga MicroPython nema ugrađenog, funkcije `init_rtc()` i `trenutno_vrijeme()`. *Zašto:* CSV tada ima stvarni datum i vrijeme kao pravi zapisivač hladnog lanca, a dnevni sažetak radi se po kalendarskom danu.
 
+- **[PROMIJENJENO] Zapis datuma:** ~~`2026-11-17 14:05:30`~~ `17.11.2026 14:05:30` (dan.mjesec.godina, 24 sata), u serijskom ispisu, u `hladnjaca.csv` i u `sazetak.csv`. *Zašto:* to je zapis datuma uobičajen u Hrvatskoj. Datumi se zato više ne uspoređuju kao tekst (`01.12.` bi bilo „manje” od `30.11.`), nego kao brojevi, u `promjena_dana`.
 - **[DODANO] Rad bez RTC-a** – ako se sat ne javi pri pokretanju (probno čitanje u `init_rtc()`) ili prestane raditi tijekom rada, vrijeme je od pokretanja: `+HH:MM:SS`. Ključ dana je `dan 1`, `dan 2`… (svakih 24 h). *Zašto:* zapis i sažetak rade i bez sata, a iz oznake se vidi da vrijeme nije stvarno.
 
 ## Zadatak 2: Senzor DS18B20 (Luka)

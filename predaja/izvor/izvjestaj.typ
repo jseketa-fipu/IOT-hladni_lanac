@@ -117,13 +117,13 @@ Sustav smo testirali po scenarijima iz tablice i automatskim testovima. Scenarij
 Dnevni sažetak provjerili smo tako da je sat postavljen na 23:58, a temperatura je 50 s bila na 10 °C. Do ponoći je bilo 12 mjerenja: 7 na 5 °C i 5 na 10 °C. Ručni izračun daje prosjek (7 · 5 + 5 · 10) / 12 = 7,08 °C i 5 · 10 s = 50 s izvan raspona, što se poklapa s ispisom:
 
 ```
-[MJERENJE] 2026-12-07 23:59:51 | 5.00 C | U_RASPONU
-[DNEVNI SAZETAK] 2026-12-07: mjerenja 12, min 5.00 C, max 10.00 C, prosjek 7.08 C,
+[MJERENJE] 07.12.2026 23:59:51 | 5.00 C | U_RASPONU
+[DNEVNI SAZETAK] 07.12.2026: mjerenja 12, min 5.00 C, max 10.00 C, prosjek 7.08 C,
                  izvan raspona 0 min 50 s, alarma 0, neuspjelih 0
-[MJERENJE] 2026-12-08 00:00:01 | 5.00 C | U_RASPONU
+[MJERENJE] 08.12.2026 00:00:01 | 5.00 C | U_RASPONU
 ```
 
-*Automatski testovi.* Uz scenarije iz tablice napisali smo 123 automatska testa. Pokreću se naredbom `npm test` i pri svakoj promjeni koda na GitHubu. Zadnje pokretanje (7. 12. 2026.): *svih 123 testa prolazi*. Potpuni ispis, s imenom i rezultatom svakog testa, nalazi se u priloženoj datoteci `rezultati-testova.txt`.
+*Automatski testovi.* Uz scenarije iz tablice napisali smo 123 automatska testa. Pokreću se naredbom `npm test` i pri svakoj promjeni koda na GitHubu. Zadnje pokretanje (10. 12. 2026.): *svih 123 testa prolazi*. Potpuni ispis, s imenom i rezultatom svakog testa, nalazi se u priloženoj datoteci `rezultati-testova.txt`.
 
 #figure(
   table(

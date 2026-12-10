@@ -190,7 +190,7 @@ class Potvrda(unittest.TestCase):
 
 class DnevniSazetak(unittest.TestCase):
     def test_min_max_prosjek(self):
-        s = Sazetak("2026-11-17")
+        s = Sazetak("17.11.2026")
         for t in [4.0, 6.0, 5.0]:
             s.dodaj(t, U_RASPONU, KORAK)
         self.assertEqual((s.minimum, s.maksimum, s.broj), (4.0, 6.0, 3))
@@ -220,25 +220,25 @@ class DnevniSazetak(unittest.TestCase):
         self.assertEqual(s.alarma, 2)
 
     def test_alarm_preko_ponoci_ne_broji_se_ponovno(self):
-        s = Sazetak("2026-11-17")
+        s = Sazetak("17.11.2026")
         s.dodaj(9.0, ALARM, KORAK)
-        s.resetiraj("2026-11-18")
+        s.resetiraj("18.11.2026")
         s.dodaj(9.0, ALARM, KORAK)
         self.assertEqual(s.alarma, 0)
         self.assertEqual(s.izvan_ms, KORAK)
 
     def test_tekst_i_redak(self):
-        s = Sazetak("2026-11-17")
+        s = Sazetak("17.11.2026")
         s.dodaj(4.0, U_RASPONU, 0)
         s.dodaj(9.0, ODBROJAVANJE, KORAK)
         s.dodaj(None, ODBROJAVANJE, KORAK)
         self.assertEqual(
             s.tekst(),
-            "[SAZETAK] 2026-11-17: mjerenja 2, min 4.00 C, max 9.00 C, prosjek 6.50 C, "
+            "[SAZETAK] 17.11.2026: mjerenja 2, min 4.00 C, max 9.00 C, prosjek 6.50 C, "
             "izvan raspona 0 min 20 s, alarma 0, neuspjelih 1",
         )
-        self.assertTrue(s.tekst_dnevni().startswith("[DNEVNI SAZETAK] 2026-11-17: mjerenja 2,"))
-        self.assertEqual(s.redak(), "2026-11-17,2,4.00,9.00,6.50,20,0,1")
+        self.assertTrue(s.tekst_dnevni().startswith("[DNEVNI SAZETAK] 17.11.2026: mjerenja 2,"))
+        self.assertEqual(s.redak(), "17.11.2026,2,4.00,9.00,6.50,20,0,1")
 
     def test_dan_bez_mjerenja(self):
         s = Sazetak("dan 3")
@@ -273,8 +273,8 @@ class Oblikovanje(unittest.TestCase):
     DT = (2026, 11, 17, 2, 14, 5, 30)
 
     def test_datum_vrijeme(self):
-        self.assertEqual(format_datum_vrijeme(self.DT), "2026-11-17 14:05:30")
-        self.assertEqual(format_datum(self.DT), "2026-11-17")
+        self.assertEqual(format_datum_vrijeme(self.DT), "17.11.2026 14:05:30")
+        self.assertEqual(format_datum(self.DT), "17.11.2026")
 
     def test_uptime(self):
         self.assertEqual(format_uptime(0), "+00:00:00")
@@ -290,7 +290,7 @@ class Oblikovanje(unittest.TestCase):
 
     def test_redak_csv(self):
         self.assertEqual(ZAGLAVLJE_CSV, "datum_vrijeme,temperatura_c,stanje")
-        self.assertEqual(redak_csv("2026-11-17 14:05:30", 5.0, U_RASPONU), "2026-11-17 14:05:30,5.00,U_RASPONU")
+        self.assertEqual(redak_csv("17.11.2026 14:05:30", 5.0, U_RASPONU), "17.11.2026 14:05:30,5.00,U_RASPONU")
         self.assertEqual(redak_csv("+00:00:10", None, ODBROJAVANJE), "+00:00:10,greska,ODBROJAVANJE")
 
     def test_opis_greske(self):
@@ -308,28 +308,32 @@ class Oblikovanje(unittest.TestCase):
 
 class PromjenaDana(unittest.TestCase):
     def test_isti_dan(self):
-        self.assertEqual(promjena_dana("2026-11-17", "2026-11-17"), ISTI_DAN)
+        self.assertEqual(promjena_dana("17.11.2026", "17.11.2026"), ISTI_DAN)
         self.assertEqual(promjena_dana("dan 2", "dan 2"), ISTI_DAN)
 
     def test_datum_naprijed_je_novi_dan(self):
-        self.assertEqual(promjena_dana("2026-11-17", "2026-11-18"), NOVI_DAN)
-        self.assertEqual(promjena_dana("2026-12-31", "2027-01-01"), NOVI_DAN)
-        self.assertEqual(promjena_dana("2026-11-17", "2026-11-20"), NOVI_DAN)  # preskoceni dani
+        self.assertEqual(promjena_dana("17.11.2026", "18.11.2026"), NOVI_DAN)
+        self.assertEqual(promjena_dana("31.12.2026", "01.01.2027"), NOVI_DAN)
+        self.assertEqual(promjena_dana("30.11.2026", "01.12.2026"), NOVI_DAN)  # kao tekst bi '01.12.' bilo manje
+        self.assertEqual(promjena_dana("09.11.2026", "10.11.2026"), NOVI_DAN)
+        self.assertEqual(promjena_dana("17.11.2026", "20.11.2026"), NOVI_DAN)  # preskoceni dani
 
     def test_sat_vracen_unatrag_ne_zatvara_dan(self):
-        self.assertEqual(promjena_dana("2026-11-18", "2026-11-17"), DAN_UNATRAG)
-        self.assertEqual(promjena_dana("2099-12-31", "2000-01-01"), DAN_UNATRAG)  # DS1307 se vrati na 2000.
+        self.assertEqual(promjena_dana("18.11.2026", "17.11.2026"), DAN_UNATRAG)
+        self.assertEqual(promjena_dana("01.12.2026", "30.11.2026"), DAN_UNATRAG)  # kao tekst bi '30.11.' bilo vece
+        self.assertEqual(promjena_dana("01.01.2027", "31.12.2026"), DAN_UNATRAG)
+        self.assertEqual(promjena_dana("31.12.2099", "01.01.2000"), DAN_UNATRAG)  # DS1307 se vrati na 2000.
 
     def test_dani_bez_rtc_usporeduju_se_brojcano(self):
         self.assertEqual(promjena_dana("dan 9", "dan 10"), NOVI_DAN)
         self.assertEqual(promjena_dana("dan 10", "dan 9"), DAN_UNATRAG)
 
     def test_prijelaz_rtc_uptime_nastavlja_dan(self):
-        self.assertEqual(promjena_dana("2026-11-17", "dan 1"), DRUGA_VRSTA)
-        self.assertEqual(promjena_dana("dan 1", "2026-11-17"), DRUGA_VRSTA)
+        self.assertEqual(promjena_dana("17.11.2026", "dan 1"), DRUGA_VRSTA)
+        self.assertEqual(promjena_dana("dan 1", "17.11.2026"), DRUGA_VRSTA)
 
     def test_prazan_pocetak(self):
-        self.assertEqual(promjena_dana("", "2026-11-17"), NOVI_DAN)
+        self.assertEqual(promjena_dana("", "17.11.2026"), NOVI_DAN)
 
 
 class TipkaloTest(unittest.TestCase):

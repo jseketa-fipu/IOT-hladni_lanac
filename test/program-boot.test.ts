@@ -161,26 +161,26 @@ test('scenarij hladnog lanca: alarm, potvrda, CSV i dnevni sažetak (zadano pona
   assert.ok(!out.includes('Traceback'), out);
   assert.match(out, /\[SD\] kartica montirana na \/sd/);
   assert.match(out, /\[SD\] nova datoteka \/sd\/hladnjaca\.csv, zapisano zaglavlje/);
-  assert.match(out, /\[RTC\] sat: 2026-11-17 23:58:00/);
+  assert.match(out, /\[RTC\] sat: 17\.11\.2026 23:58:00/);
   assert.match(out, /\[SENZOR\] pronaden DS18B20 \(2801020304050607\)/);
-  assert.match(out, /\[MJERENJE\] 2026-11-17 23:58:00 \| 5\.00 C \| U_RASPONU/);
+  assert.match(out, /\[MJERENJE\] 17\.11\.2026 23:58:00 \| 5\.00 C \| U_RASPONU/);
   assert.match(out, /\[SENZOR\] greska ocitanja: nemoguca vrijednost 85\.0/);
-  assert.match(out, /\[MJERENJE\] 2026-11-17 23:58:20 \| greska \| U_RASPONU/);
-  assert.match(out, /\[MJERENJE\] 2026-11-17 23:58:30 \| 10\.00 C \| ODBROJAVANJE/);
+  assert.match(out, /\[MJERENJE\] 17\.11\.2026 23:58:20 \| greska \| U_RASPONU/);
+  assert.match(out, /\[MJERENJE\] 17\.11\.2026 23:58:30 \| 10\.00 C \| ODBROJAVANJE/);
   // Prvo očitanje od 10 C na 30 s; alarm na očitanju 130 s kasnije (strogo > 120 s).
   assert.match(out, /\[ALARM\] temperatura 10\.00 C izvan raspona 2\.0-8\.0 C vec 2 min 10 s/);
   assert.ok(alarmAt > 160_000 && alarmAt < 161_500, `alarm at ${alarmAt} ms`);
   assert.match(out, /\[POTVRDA\] alarm potvrden, LED ugasena do novog prekoracenja/);
   assert.match(out, /\[ALARM KRAJ\] temperatura 5\.00 C ponovno u rasponu, ukupno izvan raspona 2 min 40 s/);
-  // Ponoć: očitanja 0..11 pripadaju danu 2026-11-17 (11 ispravnih, jedno odbačeno 85.0).
+  // Ponoć: očitanja 0..11 pripadaju danu 17\.11\.2026 (11 ispravnih, jedno odbačeno 85.0).
   assert.match(
     out,
-    /\[DNEVNI SAZETAK\] 2026-11-17: mjerenja 11, min 5\.00 C, max 10\.00 C, prosjek 9\.09 C, izvan raspona 1 min 30 s, alarma 0, neuspjelih 1/,
+    /\[DNEVNI SAZETAK\] 17\.11\.2026: mjerenja 11, min 5\.00 C, max 10\.00 C, prosjek 9\.09 C, izvan raspona 1 min 30 s, alarma 0, neuspjelih 1/,
   );
-  assert.match(out, /\[MJERENJE\] 2026-11-18 00:00:00 \| 10\.00 C \| ODBROJAVANJE/);
-  assert.match(out, /\[SAZETAK\] 2026-11-18: mjerenja \d+, min 5\.00 C, max 10\.00 C, prosjek [\d.]+ C, izvan raspona 1 min 10 s, alarma 1, neuspjelih 0/);
+  assert.match(out, /\[MJERENJE\] 18\.11\.2026 00:00:00 \| 10\.00 C \| ODBROJAVANJE/);
+  assert.match(out, /\[SAZETAK\] 18\.11\.2026: mjerenja \d+, min 5\.00 C, max 10\.00 C, prosjek [\d.]+ C, izvan raspona 1 min 10 s, alarma 1, neuspjelih 0/);
   assert.match(out, /\[CSV\] --- \/sd\/hladnjaca\.csv: zadnjih 10 od \d+ redaka ---\r?\ndatum_vrijeme,temperatura_c,stanje\r?\n/);
-  assert.match(out, /2026-11-18 00:01:20,5\.00,U_RASPONU/);
+  assert.match(out, /18\.11\.2026 00:01:20,5\.00,U_RASPONU/);
   // LED: upaljena točno jednom (alarm), ugašena nakon potvrde, više se ne pali.
   assert.deepEqual(led.map(([, s]) => s).filter((s, i, a) => i === 0 || s !== a[i - 1]).slice(-3), [0, 1, 0]);
 
@@ -192,10 +192,10 @@ test('scenarij hladnog lanca: alarm, potvrda, CSV i dnevni sažetak (zadano pona
   board.runUntilOutput('datum,broj_mjerenja', 3000);
   board.runFor(500);
   const files = board.output.slice(from);
-  assert.match(files, /datum_vrijeme,temperatura_c,stanje\r?\n2026-11-17 23:58:00,5\.00,U_RASPONU\r?\n2026-11-17 23:58:10,5\.00,U_RASPONU\r?\n2026-11-17 23:58:20,greska,U_RASPONU\r?\n/);
+  assert.match(files, /datum_vrijeme,temperatura_c,stanje\r?\n17\.11\.2026 23:58:00,5\.00,U_RASPONU\r?\n17\.11\.2026 23:58:10,5\.00,U_RASPONU\r?\n17\.11\.2026 23:58:20,greska,U_RASPONU\r?\n/);
   assert.equal((files.match(/datum_vrijeme,temperatura_c,stanje/g) ?? []).length, 1);
-  assert.match(files, /2026-11-18 00:00:40,10\.00,ALARM/);
-  assert.match(files, /datum,broj_mjerenja,min_c,max_c,prosjek_c,izvan_raspona_s,broj_alarma,neuspjela_ocitanja\r?\n2026-11-17,11,5\.00,10\.00,9\.09,90,0,1/);
+  assert.match(files, /18\.11\.2026 00:00:40,10\.00,ALARM/);
+  assert.match(files, /datum,broj_mjerenja,min_c,max_c,prosjek_c,izvan_raspona_s,broj_alarma,neuspjela_ocitanja\r?\n17\.11\.2026,11,5\.00,10\.00,9\.09,90,0,1/);
 });
 
 // Kartica na kojoj je već zapis iz ranijeg pokretanja: zaglavlje + 40 redaka (> 1100 bajtova,
@@ -207,7 +207,7 @@ const SD_PREFILLED = SD_RAM.replace(
         with open("/pre/hladnjaca.csv", "w") as f:
             f.write("datum_vrijeme,temperatura_c,stanje\\n")
             for i in range(40):
-                f.write("2026-11-16 10:{:02d}:00,4.{:02d},U_RASPONU\\n".format(i, i))
+                f.write("16.11.2026 10:{:02d}:00,4.{:02d},U_RASPONU\\n".format(i, i))
         os.umount("/pre")
 `,
 );
@@ -232,10 +232,10 @@ test('program hladnog lanca nastavlja postojeći CSV i ispisuje njegove zadnje r
   const rows = m[1].split(/\r?\n/).filter(Boolean);
   assert.deepEqual(rows, [
     'datum_vrijeme,temperatura_c,stanje',
-    ...Array.from({ length: 7 }, (_, k) => `2026-11-16 10:${33 + k}:00,4.${33 + k},U_RASPONU`),
-    '2026-11-17 23:58:00,5.00,U_RASPONU',
-    '2026-11-17 23:58:10,5.00,U_RASPONU',
-    '2026-11-17 23:58:20,greska,U_RASPONU',
+    ...Array.from({ length: 7 }, (_, k) => `16.11.2026 10:${33 + k}:00,4.${33 + k},U_RASPONU`),
+    '17.11.2026 23:58:00,5.00,U_RASPONU',
+    '17.11.2026 23:58:10,5.00,U_RASPONU',
+    '17.11.2026 23:58:20,greska,U_RASPONU',
   ]);
 
   board.send('\x03');

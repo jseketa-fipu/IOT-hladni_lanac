@@ -114,7 +114,7 @@ describe('scenarij: alarm', () => {
     ]);
     // Prije ispravka prvo se očitanje ovdje računalo kao 0 s, pa je izlazilo "2 min 40 s".
     assert.deepEqual(run.find('[SAZETAK]').map((l) => l.text), [
-      '[SAZETAK] 2026-11-17: mjerenja 18, min 5.00 C, max 10.00 C, prosjek 9.72 C, izvan raspona 2 min 50 s, alarma 1, neuspjelih 0',
+      '[SAZETAK] 17.11.2026: mjerenja 18, min 5.00 C, max 10.00 C, prosjek 9.72 C, izvan raspona 2 min 50 s, alarma 1, neuspjelih 0',
     ]);
     run.noTraceback();
   });

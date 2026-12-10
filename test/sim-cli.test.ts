@@ -34,7 +34,7 @@ describe('npm run sim', () => {
       assert.equal(code, 0, `exit code, stdout:\n${out}\nstderr:\n${err}`);
       assert.doesNotMatch(out, /\x1b\[/, 'no colours when stdout is not a TTY');
       // Ispis uživo: svaki redak počinje simuliranim vremenom; akcije se također ispisuju.
-      assert.match(out, /^00:00:01\.\d{3} {2}\[MJERENJE\] 2026-11-17 10:00:01 \| 5\.00 C \| U_RASPONU$/m);
+      assert.match(out, /^00:00:01\.\d{3} {2}\[MJERENJE\] 17\.11\.2026 10:00:01 \| 5\.00 C \| U_RASPONU$/m);
       assert.match(out, /^00:00:10\.000 {2}>> temp=10$/m);
       assert.match(out, /^00:02:\d\d\.\d{3} {2}\[ALARM\] temperatura 10\.00 C/m);
       assert.match(out, /^00:02:40\.000 {2}>> press$/m);
@@ -45,7 +45,7 @@ describe('npm run sim', () => {
       assert.match(out, /hladnjaca\.csv {2}\d+ B\n.*,10\.00,ALARM/);
       assert.match(out, /all checks passed/);
       const csv = readFileSync(join(dir, 'card', 'hladnjaca.csv'), 'utf8');
-      assert.match(csv, /^datum_vrijeme,temperatura_c,stanje\n2026-11-17 10:00:01,5\.00,U_RASPONU\n/);
+      assert.match(csv, /^datum_vrijeme,temperatura_c,stanje\n17\.11\.2026 10:00:01,5\.00,U_RASPONU\n/);
       assert.match(csv, /,10\.00,ALARM\n$/);
     } finally {
       rmSync(dir, { recursive: true, force: true });

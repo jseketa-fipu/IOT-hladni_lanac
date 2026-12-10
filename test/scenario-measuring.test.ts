@@ -22,7 +22,7 @@ describe('scenarij: mjerenje i zapis', () => {
       '[START] raspon 2.0 - 8.0 C, mjerenje svakih 10 s, alarm nakon 120 s izvan raspona',
       '[SD] kartica montirana na /sd',
       '[SD] nova datoteka /sd/hladnjaca.csv, zapisano zaglavlje',
-      '[RTC] sat: 2026-11-17 10:00:00',
+      '[RTC] sat: 17.11.2026 10:00:00',
       '[SENZOR] pronaden DS18B20 (2801005e1d0000be)',
       '[START] tipkalo (GP14): sazetak i zadnji retci CSV-a, tijekom alarma i potvrda alarma',
     ]);
@@ -30,7 +30,7 @@ describe('scenarij: mjerenje i zapis', () => {
     // Prvo očitanje odmah nakon pokretanja: jednu pretvorbu (750 ms) kasnije, a ne nakon 10 s.
     const ready = run.find('[START] tipkalo')[0].ms;
     assert.ok(first.ms - ready < 1000, `first reading ${first.ms - ready} ms after start-up`);
-    assert.ok(first.time >= '2026-11-17 10:00:00' && first.time <= '2026-11-17 10:00:02', first.time);
+    assert.ok(first.time >= '17.11.2026 10:00:00' && first.time <= '17.11.2026 10:00:02', first.time);
 
     const ms = run.measurements();
     assert.equal(ms.length, 7, run.text());

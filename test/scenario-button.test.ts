@@ -47,7 +47,7 @@ function expectedReport(run: Run, summary: string) {
 }
 
 const summary5 = (n: number) =>
-  `[SAZETAK] 2026-11-17: mjerenja ${n}, min 5.00 C, max 5.00 C, prosjek 5.00 C, izvan raspona 0 min 0 s, alarma 0, neuspjelih 0`;
+  `[SAZETAK] 17.11.2026: mjerenja ${n}, min 5.00 C, max 5.00 C, prosjek 5.00 C, izvan raspona 0 min 0 s, alarma 0, neuspjelih 0`;
 
 describe('scenarij: tipkalo', () => {
   test('pritisak bez alarma: točno jedan sažetak + zadnji retci CSV-a, i uz istitravanje i uz držanje', async () => {
@@ -94,7 +94,7 @@ describe('scenarij: tipkalo', () => {
     assert.deepEqual(ack.slice(0, 3), [
       '[TIPKALO] pritisak',
       '[POTVRDA] alarm potvrden, LED ugasena do novog prekoracenja',
-      '[SAZETAK] 2026-11-17: mjerenja 15, min 5.00 C, max 10.00 C, prosjek 9.67 C, izvan raspona 2 min 20 s, alarma 1, neuspjelih 0',
+      '[SAZETAK] 17.11.2026: mjerenja 15, min 5.00 C, max 10.00 C, prosjek 9.67 C, izvan raspona 2 min 20 s, alarma 1, neuspjelih 0',
     ]);
     assert.equal(run.led, false, 'LED off after acknowledge');
 

@@ -72,13 +72,23 @@ def format_trajanje(ms):
 
 
 def format_datum_vrijeme(dt):
-    """(godina, mjesec, dan, dan_u_tjednu, sat, minuta, sekunda) -> '2026-11-17 14:05:30'."""
-    return "{:04d}-{:02d}-{:02d} {:02d}:{:02d}:{:02d}".format(dt[0], dt[1], dt[2], dt[4], dt[5], dt[6])
+    """(godina, mjesec, dan, dan_u_tjednu, sat, minuta, sekunda) -> '17.11.2026 14:05:30'."""
+    return "{:02d}.{:02d}.{:04d} {:02d}:{:02d}:{:02d}".format(dt[2], dt[1], dt[0], dt[4], dt[5], dt[6])
 
 
 def format_datum(dt):
-    """Kljuc dana za sazetak iz RTC-a: '2026-11-17'."""
-    return "{:04d}-{:02d}-{:02d}".format(dt[0], dt[1], dt[2])
+    """Kljuc dana za sazetak iz RTC-a: '17.11.2026' (dan.mjesec.godina)."""
+    return "{:02d}.{:02d}.{:04d}".format(dt[2], dt[1], dt[0])
+
+
+def _redni_broj_datuma(datum):
+    """'17.11.2026' -> 20261117, da se datumi mogu usporediti kao brojevi.
+
+    Zapis dan.mjesec.godina ne smije se usporedivati kao tekst: '01.12.2026' je
+    kao tekst manje od '30.11.2026', iako je kasniji datum.
+    """
+    dan, mjesec, godina = datum.split(".")
+    return int(godina) * 10000 + int(mjesec) * 100 + int(dan)
 
 
 def format_uptime(ms):
@@ -102,7 +112,7 @@ DRUGA_VRSTA = "druga_vrsta"
 def promjena_dana(trenutni, novi):
     """Usporedi kljuc dana sazetka s kljucem dana novog mjerenja.
 
-    Kljucevi su '2026-11-17' (s RTC-a) ili 'dan 3' (bez RTC-a).
+    Kljucevi su '17.11.2026' (s RTC-a) ili 'dan 3' (bez RTC-a).
     NOVI_DAN     datum je otisao naprijed: zavrsi dan (sazetak) i pocni novi.
     DAN_UNATRAG  sat je vracen unatrag (npr. rucno namjesten): ne zatvaraj dan,
                  inace bi se isti datum pojavio dvaput u sazetak.csv.
@@ -120,7 +130,7 @@ def promjena_dana(trenutni, novi):
         return DRUGA_VRSTA
     if a_dan:  # 'dan 10' > 'dan 9' brojcano, ne kao tekst
         return NOVI_DAN if int(novi[4:]) > int(trenutni[4:]) else DAN_UNATRAG
-    return NOVI_DAN if novi > trenutni else DAN_UNATRAG  # ISO datumi se ispravno usporeduju kao tekst
+    return NOVI_DAN if _redni_broj_datuma(novi) > _redni_broj_datuma(trenutni) else DAN_UNATRAG
 
 
 def opis_greske(e):
@@ -135,12 +145,12 @@ def format_temp(temp):
 
 
 def redak_csv(datum_vrijeme, temp, stanje):
-    """Jedan redak CSV-a: '2026-11-17 14:05:30,5.00,U_RASPONU' ili '...,greska,U_RASPONU'."""
+    """Jedan redak CSV-a: '17.11.2026 14:05:30,5.00,U_RASPONU' ili '...,greska,U_RASPONU'."""
     return "{},{},{}".format(datum_vrijeme, format_temp(temp), stanje)
 
 
 def redak_mjerenja(datum_vrijeme, temp, stanje):
-    """Redak za serijski monitor: '[MJERENJE] 2026-11-17 14:05:30 | 5.00 C | U_RASPONU'."""
+    """Redak za serijski monitor: '[MJERENJE] 17.11.2026 14:05:30 | 5.00 C | U_RASPONU'."""
     t = "greska" if temp is None else "{:.2f} C".format(temp)
     return "[MJERENJE] {} | {} | {}".format(datum_vrijeme, t, stanje)
 
@@ -215,7 +225,7 @@ class NadzorAlarma:
 # ---------- dnevni sazetak ----------
 
 class Sazetak:
-    """Sazetak jednog kalendarskog dana (kljuc: '2026-11-17' ili 'dan 1' bez RTC-a)."""
+    """Sazetak jednog kalendarskog dana (kljuc: '17.11.2026' ili 'dan 1' bez RTC-a)."""
 
     def __init__(self, datum):
         self.prethodno_stanje = U_RASPONU  # prezivi reset, da alarm preko ponoci ne broji dvaput

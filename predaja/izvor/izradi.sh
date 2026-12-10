@@ -19,7 +19,7 @@ if [ "$1" = "--testovi" ]; then
   echo "testovi"
   {
     echo "Nadzor hladnog lanca - rezultati automatskih testova"
-    echo "Datum: $(date '+%Y-%m-%d %H:%M'), kod: commit $(git rev-parse --short HEAD)"
+    echo "Datum: $(date '+%d.%m.%Y %H:%M'), kod: commit $(git rev-parse --short HEAD)"
     echo "Pokretanje: npm test   (= npm run test:py && npm run test:sim)"
     echo
     echo "===== 1. Testovi logike: hladni_lanac.py u obicnom Pythonu (npm run test:py) ====="

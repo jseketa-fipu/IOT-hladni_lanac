@@ -206,16 +206,16 @@ describe('projekt hladnog lanca sa svim dijelovima', () => {
     board.runUntilOutput('[START] tipkalo', 5000);
     board.runUntilOutput('[MJERENJE]', 3000);
     assert.match(board.output, /\[SD\] kartica montirana na \/sd/);
-    assert.match(board.output, /\[RTC\] sat: 2026-11-17 23:58:00/);
+    assert.match(board.output, /\[RTC\] sat: 17\.11\.2026 23:58:00/);
     assert.match(board.output, /\[SENZOR\] pronaden DS18B20 \(2801005e1d0000be\)/);
-    assert.match(board.output, /\[MJERENJE\] 2026-11-17 23:58:0\d \| 5\.00 C \| U_RASPONU/);
+    assert.match(board.output, /\[MJERENJE\] 17\.11\.2026 23:58:0\d \| 5\.00 C \| U_RASPONU/);
 
     system.setTemperature('temp1', 10);
     board.runUntilOutput('[ALARM] ', 150_000);
     board.runFor(100);
     assert.equal(system.leds.get('led1'), true, 'LED lit during the alarm');
-    assert.match(board.output, /\[DNEVNI SAZETAK\] 2026-11-17: mjerenja \d+, min 5\.00 C, max 10\.00 C/);
-    assert.match(board.output, /\[MJERENJE\] 2026-11-18 00:00:0\d \| 10\.00 C \| ODBROJAVANJE/);
+    assert.match(board.output, /\[DNEVNI SAZETAK\] 17\.11\.2026: mjerenja \d+, min 5\.00 C, max 10\.00 C/);
+    assert.match(board.output, /\[MJERENJE\] 18\.11\.2026 00:00:0\d \| 10\.00 C \| ODBROJAVANJE/);
 
     // Tipkalo potvrđuje alarm; očitanja na GP15 i dalje rade dok se GP14 mijenja
     // (GP15 pripada modelu DS18B20, opća logika ulaza ne smije ga dirati).
@@ -239,9 +239,9 @@ describe('projekt hladnog lanca sa svim dijelovima', () => {
 
     const card = system.sdCards.get('sd1')!;
     const csv = card.readText('hladnjaca.csv')!;
-    assert.match(csv, /^datum_vrijeme,temperatura_c,stanje\n2026-11-17 23:58:0\d,5\.00,U_RASPONU\n/);
-    assert.match(csv, /\n2026-11-18 00:0\d:\d\d,10\.00,ALARM\n/);
-    assert.match(card.readText('sazetak.csv')!, /^datum,broj_mjerenja,.*\n2026-11-17,\d+,5\.00,10\.00,/);
+    assert.match(csv, /^datum_vrijeme,temperatura_c,stanje\n17\.11\.2026 23:58:0\d,5\.00,U_RASPONU\n/);
+    assert.match(csv, /\n18\.11\.2026 00:0\d:\d\d,10\.00,ALARM\n/);
+    assert.match(card.readText('sazetak.csv')!, /^datum,broj_mjerenja,.*\n17\.11\.2026,\d+,5\.00,10\.00,/);
     assert.deepEqual(system.cardFiles('sd1').map((f) => f.name).sort(), ['hladnjaca.csv', 'sazetak.csv']);
   });
 
@@ -288,8 +288,8 @@ describe('projekt hladnog lanca sa svim dijelovima', () => {
     system.attach(board);
     board.runUntilOutput('[MJERENJE]', 8000);
     board.runFor(50);
-    assert.match(board.output, /\[RTC\] sat: 2030-01-02 03:04:0\d/);
-    assert.match(board.output, /\[MJERENJE\] 2030-01-02 03:04:\d\d \| -18\.50 C \| ODBROJAVANJE/);
+    assert.match(board.output, /\[RTC\] sat: 02\.01\.2030 03:04:0\d/);
+    assert.match(board.output, /\[MJERENJE\] 02\.01\.2030 03:04:\d\d \| -18\.50 C \| ODBROJAVANJE/);
   });
 
   test('iskopčan senzor se prijavljuje, a nakon spajanja opet radi', async () => {
@@ -315,6 +315,6 @@ describe('projekt hladnog lanca sa svim dijelovima', () => {
     board.runUntilOutput('[START] tipkalo', 5000);
     assert.match(board.output, /\[SD\] kartica nije dostupna/);
     assert.match(board.output, /\[SENZOR\] DS18B20 nije pronaden na GP15/);
-    assert.match(board.output, /\[RTC\] sat: 2026-11-17 10:00:00/);
+    assert.match(board.output, /\[RTC\] sat: 17\.11\.2026 10:00:00/);
   });
 });

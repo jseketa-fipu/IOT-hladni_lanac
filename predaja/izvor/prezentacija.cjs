@@ -169,7 +169,7 @@ text(s, [{ text: 'Dnevni sažetak', options: { bold: true, fontSize: 18, color: 
   'Ispis u ponoć i redak u sazetak.csv',
 ])], { x: 5.2, y: 1.35, w: 4.3, h: 2.0 });
 card(s, 0.5, 3.55, 9.0, 1.35, C.text1);
-text(s, '[DNEVNI SAZETAK] 2026-12-07: mjerenja 12, min 5.00 C, max 10.00 C,\nprosjek 7.08 C, izvan raspona 0 min 50 s, alarma 0, neuspjelih 0', {
+text(s, '[DNEVNI SAZETAK] 07.12.2026: mjerenja 12, min 5.00 C, max 10.00 C,\nprosjek 7.08 C, izvan raspona 0 min 50 s, alarma 0, neuspjelih 0', {
   x: 0.75, y: 3.7, w: 8.5, h: 1.05, fontSize: 14, fontFace: 'Courier New', color: C.background1, valign: 'middle',
 });
 s.addNotes('Ispis je iz testa: sat na 23:58, 50 s na 10 °C. Ručni izračun: (7·5 + 5·10)/12 = 7,08 °C, što se poklapa.');
